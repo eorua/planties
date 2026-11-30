@@ -64,7 +64,16 @@ K["K26_PREREG"] = f"{pre['hits']} / {pre['n_pos']}일, 헛경보 {pre['false_ala
 K["K25_LVJSON"] = json.dumps(s25, ensure_ascii=False)
 K["K26_LVJSON"] = json.dumps(s26, ensure_ascii=False)
 ep = pd.read_csv(ROOT / "data" / "clean" / "epsis_hourly.csv")
-ep = ep[(ep.date >= "2025-05-25") & (ep.date <= "2026-10-31")]
+ep = ep[ep.date >= "2025-05-25"]
+# 실시간 예보 때 받은 EPSIS 5분 값(data/live/epsis_*.csv, 깃에 안 올림)도 같은 규칙으로 시간 평균해 붙인다 → 실시간 화면의 지난 2주 그래프
+lv = sorted((ROOT / "data" / "live").glob("epsis_*.csv"))
+if lv:
+    e5 = pd.concat([pd.read_csv(f) for f in lv]).drop_duplicates("datetime_kst")
+    t = pd.to_datetime(e5.datetime_kst) - pd.Timedelta(minutes=1)
+    e5 = e5.assign(date=t.dt.strftime("%Y-%m-%d"), hour=t.dt.hour + 1)
+    h = e5.groupby(["date", "hour"]).agg(load_mw=("load_mw", "mean"), n=("load_mw", "count")).reset_index()
+    h.loc[h.n < 6, "load_mw"] = float("nan")
+    ep = pd.concat([ep, h[~h.date.isin(ep.date)][["date", "hour", "load_mw"]]])
 load = {k: [round(v / 1000, 1) for v in g.sort_values("hour").load_mw] for k, g in ep.groupby("date") if len(g) == 24 and g.load_mw.notna().all()}
 # 지난 날들의 실제 출력제어 (그림용): 정답 y, 게시판에 적힌 시간대, 공휴일 이름, 잠정 여부
 ft = pd.read_csv(ROOT / "data" / "features" / "daily_features.csv", usecols=["date", "y"])

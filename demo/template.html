@@ -160,7 +160,7 @@ details summary{cursor:pointer;font-size:13px;color:var(--muted)}
     <div><b>__K26_LO__</b><span class="small muted">"낮음"인 날 중 실제 출력제어 (__K26_LO_N__)</span></div>
   </div>
   <div><h2>위험도별 실제 출력제어 비율</h2></div><div class="stairs" id="st26"></div>
-  <div class="small muted">헛경보("높음" 이상인데 없던 날)는 __K26_FA__번입니다. 2026년 시간별 태양광·원전 실적은 아직 공개되지 않아(2027년 예정) 그 입력을 빼고 예측했습니다. 결과를 보기 전에 계획을 공개한 시험(공지 입력 없음, 10월 실적 글 반영 전)은 __K26_PREREG__이었고, 전날 공지 입력은 그 뒤에 더했습니다. 전망 글이 전날까지 게시판에 올라온 날만 쓰면 __K26POST_HIT__, 헛경보 __K26POST_FA__번이고, 두 정보 없이 공개 자료만 쓰면 __K26PUB_HIT__, 헛경보 __K26PUB_FA__번입니다. 6/14 이후 정답은 전력거래소 게시판 실적이고, 10/7 이후 실적 글은 아직 올라오지 않아 잠정입니다(2026-11-12 밤 확인).</div>
+  <div class="small muted">헛경보("높음" 이상인데 없던 날)는 __K26_FA__번입니다. 2026년 시간별 태양광·원전 실적은 아직 공개되지 않아(2027년 예정) 그 입력을 빼고 예측했습니다. 결과를 보기 전에 계획을 공개한 시험(공지 입력 없음, 당시 정답 기준)은 __K26_PREREG__이었고, 전날 공지 입력은 그 뒤에 더했습니다. 전망 글이 전날까지 게시판에 올라온 날만 쓰면 __K26POST_HIT__, 헛경보 __K26POST_FA__번이고, 두 정보 없이 공개 자료만 쓰면 __K26PUB_HIT__, 헛경보 __K26PUB_FA__번입니다. 6/14 이후 정답은 전력거래소 게시판 실적입니다(10월 31일까지 실적 글 반영, 2026-11-25 확인).</div>
 </section>
 
 <footer>이 모델은 사용자가 전날까지의 출력제어 여부와 전력거래소의 전날 전망을 안다고 가정합니다(출력제어를 하거나 지시받는 쪽). 전망 글 73건 중 51건은 전날까지, 22건은 당일·사후에 게시판에 올라왔습니다. 확률과 "매우 높음" 단계, 전날 공지 입력은 2026-11-12에 더했습니다(시험 결과를 본 뒤). 모델의 예측 점수와 순위는 그대로이고, 확률 보정과 단계 선은 매달 그 전 12개월의 예보 결과로만 정합니다(그달의 실제 결과는 쓰지 않음). 원인은 입력 묶음 하나를 학습 자료의 중앙값으로 바꿨을 때 점수가 얼마나 내려가는지로 잰 값입니다(그날 예측에 쓴 모델 그대로). 모델이 무엇을 보고 판단했는지를 보여 줄 뿐, 실제 원인을 증명하지는 않습니다. 송전망 제약·원전 정비 일정처럼 공개되지 않은 정보는 모델이 알지 못합니다. 자료: 저장소 eorua/planties의 outputs/demo_days.csv (src/explain.py), demo_days_2026.csv (src/explain_2026.py).</footer>
@@ -195,12 +195,12 @@ function chart(){
   const pts=vals.map((v,i)=>v===null?null:[X(i),Y(v)]).filter(Boolean);
   s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+(sy-10)+'" y2="'+(sy-10)+'" stroke="var(--ink)"/>';
   s+='<path d="M'+pts.map(p=>p[0].toFixed(1)+" "+p[1].toFixed(1)).join(" L")+'" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linejoin="round"/>';
-  let nc=0,noff=0;
+  let nc=0,noff=0,nu=0;
   days.forEach((k,i)=>{const a=ACT[k],x=X(i),o=off(k),c=a&&a[0]===1,un=!a||(a[3]&&!c),last=i===13;
     s+=tx(x,44,(i===0||k.slice(8)==="01")?md(k):+k.slice(8),'text-anchor="middle"'+(o?' style="fill:var(--vh)"':''))+tx(x,62,DOWS[new Date(k+"T00:00:00").getDay()]+(last?" · 오늘":""),'text-anchor="middle"'+(o?' class="lab" style="fill:var(--vh)"':''));
     if(vals[i]!==null){const y=Y(vals[i]);s+=c?'<circle cx="'+x+'" cy="'+y+'" r="7" fill="var(--vh)" stroke="var(--panel)" stroke-width="2"/>'+tx(x,y+23,vals[i].toFixed(1),'text-anchor="middle" class="lab" style="fill:var(--vh)"'):'<circle cx="'+x+'" cy="'+y+'" r="3.5" fill="var(--panel)" stroke="var(--muted)" stroke-width="1.5"/>'}
     if(c){nc++;if(o)noff++;s+='<rect x="'+(x-cw/2+4)+'" y="'+sy+'" width="'+(cw-8)+'" height="38" fill="var(--vh)"/>'+tx(x,sy+24,a[1]||"있음",'text-anchor="middle" class="lab" style="fill:#fff"')}
-    else s+=tx(x,sy+24,un?"미확인":"없음",'text-anchor="middle"')});
+    else{if(un)nu++;s+=tx(x,sy+24,un?"미확인":"없음",'text-anchor="middle"')}});
   s+='<line x1="'+TX+'" x2="'+TX+'" y1="20" y2="'+(H-24)+'" stroke="var(--ink)" stroke-width="2" stroke-dasharray="6 4"/>'+tx(TX-8,H-8,"여기까지 실제",'text-anchor="end"')+tx(TX+8,H-8,"여기부터 예보",'class="lab" style="fill:'+LVT[r.level]+'"');
   s+=tx(TC,44,md(sel),'text-anchor="middle" style="fill:'+LVT[r.level]+';font-size:13px"')+tx(TC,62,DOWS[new Date(sel+"T00:00:00").getDay()]+" · 내일"+(r.holiday?" ("+r.holiday+")":""),'text-anchor="middle" class="lab" style="fill:'+LVT[r.level]+';font-size:13px"');
   const pr=r.prob,num=pr<0.05?"5%":pr>=0.65?"70%":(Math.round(pr*10)*10)+"%",sub=pr<0.05?"미만":pr>=0.65?"이상":"안팎";
@@ -212,7 +212,7 @@ function chart(){
     s+=r.y?'<rect x="'+(TX+12)+'" y="'+sy+'" width="'+(TW-24)+'" height="38" fill="var(--vh)"/>'+tx(TC,sy+24,"실제 있음"+(r.board_hours?" · "+r.board_hours:""),'text-anchor="middle" class="lab" style="fill:#fff;font-size:13px"'):'<rect x="'+(TX+12)+'" y="'+sy+'" width="'+(TW-24)+'" height="38" fill="var(--panel)" stroke="var(--muted)"/>'+tx(TC,sy+24,pv?"실적 미확인":"실제 없음",'text-anchor="middle" class="lab" style="fill:var(--ink);font-size:13px"')}
   else s+='<rect x="'+(TX+12)+'" y="'+sy+'" width="'+(TW-24)+'" height="38" fill="none" stroke="'+LVT[r.level]+'" stroke-width="2" stroke-dasharray="5 3"/>'+tx(TC,sy+24,"위험 "+r.level,'text-anchor="middle" class="lab" style="fill:'+LVT[r.level]+';font-size:13px"');
   $("ch").innerHTML=s+"</svg>";
-  $("chcap").textContent=(nc?"지난 2주 동안 출력제어는 "+nc+"일 있었고, 그중 "+noff+"일이 쉬는 날(회색 띠)이었습니다.":"지난 2주 동안 출력제어는 없었습니다. 회색 띠는 쉬는 날입니다.")+" 빨간 점과 블록이 실제 출력제어가 있던 날입니다. 한낮 수요는 11~14시 평균입니다.";
+  $("chcap").textContent=(nu&&!nc?"지난 2주 중 "+nu+"일은 출력제어 실적이 아직 게시판에 올라오지 않았습니다(미확인). 회색 띠는 쉬는 날입니다.":nc?"지난 2주 동안 출력제어는 "+nc+"일 있었고, 그중 "+noff+"일이 쉬는 날(회색 띠)이었습니다.":"지난 2주 동안 출력제어는 없었습니다. 회색 띠는 쉬는 날입니다.")+" 빨간 점과 블록이 실제 출력제어가 있던 날입니다. 한낮 수요는 11~14시 평균입니다.";
 }
 let cur=new Date(2025,10,1), sel="2025-11-02", reveal=false;
 const LIVE=D.filter(r=>r.period==="live");const lastLive=LIVE.length?LIVE[LIVE.length-1].date:null;
