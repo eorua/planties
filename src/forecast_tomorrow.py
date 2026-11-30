@@ -270,7 +270,10 @@ def main():
     ap.add_argument("--offline", metavar="YYYY-MM-DD", help="인터넷 없이 저장소의 과거 자료로 그 날짜 예보를 재현")
     ap.add_argument("--curtailed", default="", help="사용자가 아는 최근 출력제어일 (쉼표로, YYYY-MM-DD). 게시판에 아직 안 올라온 날")
     ap.add_argument("--notice", choices=["0", "1"], help="내일 전력거래소 전망 공지가 있는지 직접 지정 (없으면 게시판에서 읽음)")
+    ap.add_argument("--replay", metavar="YYYY-MM-DD", help="그날 17:20에 받아 data/live/ 에 저장한 원본(기상청·EPSIS·게시판)으로 다음 날 예보를 인터넷 없이 다시 계산 (시연용)")
     args = ap.parse_args()
+    if args.replay:
+        return replay(args.replay)
     table = pd.read_csv(ROOT / "data" / "features" / "daily_features.csv", usecols=["date", "y", "kpx_notice"])
 
     if args.offline:
@@ -329,6 +332,40 @@ def main():
     print("  올린 원인:", res["up"] or "뚜렷한 원인 없음")
     print("  낮춘 원인:", res["down"] or "없음")
     print(f"→ {path.relative_to(ROOT)} 저장. 시연 화면에 넣으려면: python src/build_demo.py")
+    return res, row
+
+
+def replay(day):
+    """시연용: 그날 17:20 자동 실행 때 저장한 원본만으로 같은 계산을 다시 한다 (인터넷 불필요). 기록된 값과 같은지 대조한다."""
+    import time as _t
+    t0 = _t.time()
+    ymd = day.replace("-", "")
+    target = (pd.Timestamp(day) + pd.Timedelta(days=1)).strftime("%Y-%m-%d")
+    print(f"[출력제어 예보 · 다시 계산] {day} 17:20에 받은 원본 자료만으로 {target} 예보를 계산합니다")
+    items_main = json.loads((LIVE / f"kma_{ymd}_1700.json").read_text(encoding="utf-8"))
+    d2 = (pd.Timestamp(day) - pd.Timedelta(days=1)).strftime("%Y%m%d")
+    f2 = LIVE / f"kma_{d2}_1700.json"
+    items_d2 = json.loads(f2.read_text(encoding="utf-8")) if f2.exists() else None
+    ef = sorted(LIVE.glob(f"epsis_*_{day}.csv"))[-1]
+    load = pd.read_csv(ef, encoding="utf-8-sig")
+    bf = LIVE / f"kpx_board_{ymd}.json"
+    posts = [tuple(x) for x in json.loads(bf.read_text(encoding="utf-8"))] if bf.exists() else []
+    print(f"  입력: 기상청 단기예보 {ymd} 17시 발표분 (5개 지역) · EPSIS 전력수요 {ef.stem[6:]} · 전력거래소 게시판 글 {len(posts)}건")
+    table = pd.read_csv(ROOT / "data" / "features" / "daily_features.csv", usecols=["date", "y", "kpx_notice"])
+    pos = {d for d in set(table.date[table.y == 1]) | {d for k, d in posts if k == "실적"} if d < target}
+    nt = int(any(k == "전망" and d == target for k, d in posts))
+    row = build_row(target, items_main, items_d2, load, False, pos, nt)
+    res = predict(row, f"{day} 17:20 원본으로 다시 계산")
+    pct = "5% 미만" if res["prob"] < 0.05 else "70% 이상" if res["prob"] >= 0.65 else f"약 {round(res['prob'] * 10) * 10}%"
+    name = lambda s: ", ".join(x.split(":")[0] for x in s.split(" | ")) if s else "없음"
+    print(f"\n  ▶ {target} ({res['dow']}) 출력제어 확률 {pct} · 위험도 {res['level']}")
+    print(f"    올린 원인: {name(res['up'])}")
+    print(f"    낮춘 원인: {name(res['down'])}")
+    rec = pd.read_csv(OUT / "live_days.csv", dtype=str).set_index("date") if (OUT / "live_days.csv").exists() else None
+    if rec is not None and target in rec.index:
+        same = abs(float(rec.loc[target, "p"]) - res["p"]) < 1e-3
+        print(f"  기록과 대조: {day} 17:20 자동 실행 기록 점수 {float(rec.loc[target, 'p']):.4f}, 지금 계산 {res['p']:.4f} → {'같음' if same else '다름'}")
+    print(f"  계산 시간 {_t.time() - t0:.1f}초 (인터넷 없이)")
     return res, row
 
 

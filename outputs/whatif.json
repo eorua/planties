@@ -1,0 +1,85 @@
+{
+ "2025-11-02": {
+  "made": "src/whatif.py",
+  "date": "2025-11-02",
+  "model": "본 모델, 2025-10-31까지 자료로 학습(그달 예측 모델과 같음)",
+  "toggles": [
+   {
+    "id": "weekday",
+    "label": "평일이었다면",
+    "change": {
+     "dow": 2,
+     "is_holiday": 0,
+     "is_workers_day": 0,
+     "is_offday": 0,
+     "offday_run_len": 0,
+     "prev_offday": 0,
+     "next_offday": 0
+    }
+   },
+   {
+    "id": "rain",
+    "label": "흐리고 비 예보였다면",
+    "change": {
+     "fc_sky_mean": 4.0,
+     "fc_clear_share": 0.0,
+     "fc_sw_sky_mean": 4.0,
+     "fc_pop_mean": 60.0,
+     "fc_pop_max": 70.0,
+     "fc_sw_pop_mean": 60.0
+    }
+   },
+   {
+    "id": "demand",
+    "label": "최근 전력수요가 10GW 높았다면",
+    "change": {
+     "dem_mid_lag7": "+10",
+     "dem_mid_lag1": "+10",
+     "dem_min_lag7": "+10"
+    }
+   }
+  ],
+  "combos": {
+   "000": {
+    "p": 0.9408,
+    "prob": 0.773,
+    "level": "매우 높음"
+   },
+   "001": {
+    "p": 0.8718,
+    "prob": 0.548,
+    "level": "매우 높음"
+   },
+   "010": {
+    "p": 0.8884,
+    "prob": 0.548,
+    "level": "매우 높음"
+   },
+   "011": {
+    "p": 0.8558,
+    "prob": 0.548,
+    "level": "매우 높음"
+   },
+   "100": {
+    "p": 0.1161,
+    "prob": 0.231,
+    "level": "주의"
+   },
+   "101": {
+    "p": 0.0504,
+    "prob": 0.222,
+    "level": "주의"
+   },
+   "110": {
+    "p": 0.011,
+    "prob": 0.143,
+    "level": "주의"
+   },
+   "111": {
+    "p": 0.0078,
+    "prob": 0.143,
+    "level": "주의"
+   }
+  }
+ }
+}
