@@ -90,6 +90,8 @@ for k in sorted(K, key=len, reverse=True):   # 긴 이름부터 (K25_VH_N 이 K2
 assert "__K2" not in tpl, "채워지지 않은 성적 칸이 있다"
 tpl = tpl.replace("__ACT__", json.dumps(act, ensure_ascii=False, separators=(",", ":")))
 tpl = tpl.replace("__LOAD__", json.dumps(load, separators=(",", ":")))
+wf = OUT / "whatif.json"   # 조건 바꿔 보기 (src/whatif.py)
+tpl = tpl.replace("__WHATIF__", wf.read_text(encoding="utf-8") if wf.exists() else "{}")
 html = tpl.replace("__DATA__", json.dumps(rows, ensure_ascii=False, separators=(",", ":")))
 head = '<!doctype html>\n<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n'
 (ROOT / "demo" / "index.html").write_text(head + html.replace("<style>", "</head><body>\n<style>", 1) + "\n</body></html>\n", encoding="utf-8")

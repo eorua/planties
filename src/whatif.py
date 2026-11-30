@@ -23,9 +23,9 @@ import train as T
 ROOT = Path(__file__).resolve().parents[1]
 DAY = "2025-11-02"
 TOGGLES = [
-    ("weekday", "평일이었다면", {"dow": 2, "is_holiday": 0, "is_workers_day": 0, "is_offday": 0, "offday_run_len": 0, "prev_offday": 0, "next_offday": 0}),
-    ("rain", "흐리고 비 예보였다면", {"fc_sky_mean": 4.0, "fc_clear_share": 0.0, "fc_sw_sky_mean": 4.0, "fc_pop_mean": 60.0, "fc_pop_max": 70.0, "fc_sw_pop_mean": 60.0}),
-    ("demand", "최근 전력수요가 10GW 높았다면", {"dem_mid_lag7": "+10", "dem_mid_lag1": "+10", "dem_min_lag7": "+10"}),
+    ("weekday", "평일이었다면", "평일", {"dow": 2, "is_holiday": 0, "is_workers_day": 0, "is_offday": 0, "offday_run_len": 0, "prev_offday": 0, "next_offday": 0}),
+    ("rain", "흐리고 비 예보였다면", "흐리고 비 예보", {"fc_sky_mean": 4.0, "fc_clear_share": 0.0, "fc_sw_sky_mean": 4.0, "fc_pop_mean": 60.0, "fc_pop_max": 70.0, "fc_sw_pop_mean": 60.0}),
+    ("demand", "최근 전력수요가 10GW 높았다면", "최근 수요 +10GW", {"dem_mid_lag7": "+10", "dem_mid_lag1": "+10", "dem_min_lag7": "+10"}),
 ]
 
 
@@ -47,7 +47,7 @@ def main():
     combos = {}
     for bits in product([0, 1], repeat=len(TOGGLES)):
         x = base.copy()
-        for on, (_, _, ch) in zip(bits, TOGGLES):
+        for on, (_, _, _, ch) in zip(bits, TOGGLES):
             if on:
                 for c, v in ch.items():
                     if c in x:
@@ -58,7 +58,7 @@ def main():
     b = combos["0" * len(TOGGLES)]
     assert abs(b["p"] - demo.p) < 1e-3 and abs(b["prob"] - demo.prob) < 2e-3, f"시연 표와 다르다: {b} vs p={demo.p}, prob={demo.prob}"
     out = {"made": "src/whatif.py", "date": DAY, "model": f"본 모델, {trn.date.max()}까지 자료로 학습(그달 예측 모델과 같음)",
-           "toggles": [{"id": i, "label": l, "change": {k: v for k, v in ch.items()}} for i, l, ch in TOGGLES], "combos": combos}
+           "toggles": [{"id": i, "label": l, "short": sh, "change": {k: v for k, v in ch.items()}} for i, l, sh, ch in TOGGLES], "combos": combos}
     (T.OUT / "whatif.json").write_text(json.dumps({DAY: out}, ensure_ascii=False, indent=1), encoding="utf-8")
     for k, v in combos.items():
         print(k, v)

@@ -270,7 +270,7 @@ def main():
     ap.add_argument("--offline", metavar="YYYY-MM-DD", help="인터넷 없이 저장소의 과거 자료로 그 날짜 예보를 재현")
     ap.add_argument("--curtailed", default="", help="사용자가 아는 최근 출력제어일 (쉼표로, YYYY-MM-DD). 게시판에 아직 안 올라온 날")
     ap.add_argument("--notice", choices=["0", "1"], help="내일 전력거래소 전망 공지가 있는지 직접 지정 (없으면 게시판에서 읽음)")
-    ap.add_argument("--replay", metavar="YYYY-MM-DD", help="그날 17:20에 받아 data/live/ 에 저장한 원본(기상청·EPSIS·게시판)으로 다음 날 예보를 인터넷 없이 다시 계산 (시연용)")
+    ap.add_argument("--replay", metavar="YYYY-MM-DD", help="그날(또는 last = 가장 최근) 17:20에 받아 data/live/ 에 저장한 원본(기상청·EPSIS·게시판)으로 다음 날 예보를 인터넷 없이 다시 계산 (시연용)")
     args = ap.parse_args()
     if args.replay:
         return replay(args.replay)
@@ -339,6 +339,9 @@ def replay(day):
     """시연용: 그날 17:20 자동 실행 때 저장한 원본만으로 같은 계산을 다시 한다 (인터넷 불필요). 기록된 값과 같은지 대조한다."""
     import time as _t
     t0 = _t.time()
+    if day == "last":   # 가장 최근에 저장한 17시 발표분
+        day = sorted(LIVE.glob("kma_*_1700.json"))[-1].stem[4:12]
+        day = f"{day[:4]}-{day[4:6]}-{day[6:]}"
     ymd = day.replace("-", "")
     target = (pd.Timestamp(day) + pd.Timedelta(days=1)).strftime("%Y-%m-%d")
     print(f"[출력제어 예보 · 다시 계산] {day} 17:20에 받은 원본 자료만으로 {target} 예보를 계산합니다")

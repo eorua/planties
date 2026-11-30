@@ -7,6 +7,7 @@
    {
     "id": "weekday",
     "label": "평일이었다면",
+    "short": "평일",
     "change": {
      "dow": 2,
      "is_holiday": 0,
@@ -20,6 +21,7 @@
    {
     "id": "rain",
     "label": "흐리고 비 예보였다면",
+    "short": "흐리고 비 예보",
     "change": {
      "fc_sky_mean": 4.0,
      "fc_clear_share": 0.0,
@@ -32,6 +34,7 @@
    {
     "id": "demand",
     "label": "최근 전력수요가 10GW 높았다면",
+    "short": "최근 수요 +10GW",
     "change": {
      "dem_mid_lag7": "+10",
      "dem_mid_lag1": "+10",

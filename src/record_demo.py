@@ -5,7 +5,7 @@
 만드는 방식: 시연 화면(demo/index.html)을 장면마다 2배 가까운 해상도로 캡처하고, 그 위에
 장면 표시(왼쪽 위), 강조 테두리(볼 곳 외에는 살짝 어둡게), 마우스 커서와 클릭 표시를 그린 뒤,
 아래 자막 띠와 함께 1920×1080(16:9), 25fps 영상으로 이어 붙인다. 장면이 바뀔 때는 0.3초 겹쳐 넘긴다.
-순서는 본선 대본의 시연과 같다: 실시간 예보 → 2025-11-02(맞힌 날) → 2025-09-20(놓친 날) → 2025년 10월.
+순서는 본선 대본의 시연과 같다: 맞힌 날(2025-11-02) → 조건 바꿔 보기 → 놓친 날(2025-09-20) → 실시간 예보와 그 자리 계산.
 자막의 숫자는 outputs/ 결과·화면과 같아야 한다. 숫자가 바뀌면 자막도 고친다.
 실시간 장면은 data/live 와 outputs/live_days.csv 가 있는 컴퓨터에서 만든 화면 기준이다.
 """
@@ -22,11 +22,21 @@ def font(w, size): return ImageFont.truetype(str(FONT_DIR / f"Pretendard-{w}.otf
 W, H, FPS = 1920, 1080, 25
 PAGE_H, BAND = 960, 120                    # 위 56(장면 표시) + 화면 1808×904 + 자막 띠 120
 TOP, PW, PH = 56, 1808, 904
-STEPS = ["① 실시간 예보", "② 맞힌 날", "③ 놓친 날", "④ 한 달 보기"]
+STEPS = ["① 맞힌 날", "② 조건 바꿔 보기", "③ 놓친 날", "④ 실시간 예보"]
 VW, VH, DSF = 1280, 640, 1.5               # 브라우저 1280×640 을 1.5배로 캡처 → 1920×960
 INK, PAPER, SIG = (21, 22, 26), (246, 244, 239), (228, 87, 46)
 GO = "([d,y,m])=>{sel=d;cur=new Date(y,m-1,1);reveal=false;cal();show()}"
-CPS = 6.3                                  # 자막 읽는 속도(초당 글자, 공백 제외)
+CPS = 6.3
+TERMINAL = """
+[출력제어 예보 · 다시 계산] 2026-11-30 17:20에 받은 원본 자료만으로 2026-12-01 예보를 계산합니다
+  입력: 기상청 단기예보 20261130 17시 발표분 (5개 지역) · EPSIS 전력수요 2026-11-16_2026-11-30 · 게시판 글 10건
+
+  ▶ 2026-12-01 (화) 출력제어 확률 약 10% · 위험도 낮음
+    올린 원인: 전력수요, 최고기온 예보 (17.2°C), 강수확률 예보 (평균 0%)
+    낮춘 원인: 겨울 (12월), 최근 출력제어 (마지막 뒤 24일)
+  기록과 대조: 2026-11-30 17:20 자동 실행 기록 점수 0.0335, 지금 계산 0.0335 → 같음
+  계산 시간 2.3초 (인터넷 없이)
+"""   # 2026-11-30 노트북에서 python src/forecast_tomorrow.py --replay 2026-11-30 를 실행한 출력 (줄여 옮김)                                  # 자막 읽는 속도(초당 글자, 공백 제외)
 
 def cap_secs(t, extra=0.6): return max(3.0, len(t.replace(" ", "")) / CPS) + extra
 
@@ -166,37 +176,29 @@ def main():
         film.hold(card([("출력제어 예보 AI", 96, "Black", 28), ("재생에너지가 멈출 날을, 전날 알려 드립니다", 44, "Medium", 60),
                         ("시연 백업 영상 · 플랜티즈 (AI26-014)", 34, "Bold", 0)]), 3.0, fade_in=False)
 
-        # ── 1. 실시간 예보
-        C1 = "① 실시간 예보"
-        view("#go25", "start", -20)
-        click(C1, "‘내일 예보 (실시간)’을 누릅니다", "#golive", lambda: pg.click("#golive"))
-        view()
-        scene(C1, "11월 19일부터 매일 17시 20분, 노트북이 기상청 17시 예보와 전력수요를 받아 다음 날을 자동으로 예보합니다", secs=7.5)
-        scene(C1, "12월 1일(화) 예보: 출력제어 확률 약 10%, 위험도 ‘낮음’", [rect(".hero")])
+        # ── 1. 맞힌 날: 2025-11-02
+        C1 = "① 맞힌 날"
+        go("2025-11-02"); view()
+        scene(C1, "중개사업자가 전날 17시에 받는 화면 — 2025년 11월 2일(일): 출력제어 확률 70% 이상, ‘매우 높음’", [rect(".hero")])
+        scene(C1, "대비: 정비·점검은 이날 한낮에, ESS는 오전까지 비워 두기 — 위험도에 따라 정해 둔 안내", [rect(".prep")])
         view(".chartbox", "start", -10)
-        scene(C1, "지난 2주 한낮 전력수요와 실제 출력제어. 최근 실적은 게시판에 아직 안 올라와 ‘미확인’입니다", [rect("#ch")])
+        scene(C1, "지난 2주 실제 기록: 출력제어(빨간 점·블록) 5일 중 4일이 쉬는 날(회색 띠)이었습니다", [rect("#ch")])
         view("#up", "center")
-        scene(C1, "위험을 낮춘 원인 1위는 ‘겨울(12월)’. 올린 원인과 낮춘 원인을 날마다 함께 보여 줍니다", [rect("#downbox")])
-        view(".mnav", "start", -20)
-        click(C1, "지난 예보도 볼 수 있습니다", "#prev", lambda: pg.click("#prev"), secs=1.2)
-        click(C1, "지난 예보도 볼 수 있습니다", 'button[data-d="2026-11-22"]', lambda: pg.click('button[data-d="2026-11-22"]'), secs=1.2)
-        view()
-        scene(C1, "11월 22일(일)은 약 40%, ‘높음’으로 예보했습니다. 실제 결과는 게시판에 1일~11주 뒤 올라와, 올라오는 대로 대조합니다", [rect(".hero")])
-
-        # ── 2. 맞힌 날: 2025-11-02
-        C2 = "② 맞힌 날"
-        view("#go25", "start", -20)
-        click(C2, "과거 날짜로 확인해 봅니다", "#go25", lambda: (pg.click("#go25"), go("2025-11-02")))
-        view()
-        scene(C2, "2025년 11월 2일(일)을 그 전날 17시에 예보하면 — 확률 70% 이상, ‘매우 높음’", [rect(".hero")])
-        view(".chartbox", "start", -10)
-        scene(C2, "지난 2주 실제 기록: 출력제어(빨간 점·블록) 5일 중 4일이 쉬는 날(회색 띠)이었습니다", [rect("#ch", frac=None)])
-        view("#up", "center")
-        scene(C2, "확률을 올린 원인: 쉬는 날(일요일), 최근 출력제어, 낮은 전력수요", [rect("#up")])
+        scene(C1, "확률을 올린 원인: 쉬는 날(일요일), 최근 출력제어, 낮은 전력수요", [rect("#up")])
         view("#reveal", "center")
-        click(C2, "‘실제 결과 보기’를 누르면", "#reveal", lambda: pg.click("#reveal"))
+        click(C1, "‘실제 결과 보기’를 누르면", "#reveal", lambda: pg.click("#reveal"))
         view(".chartbox", "start", -10)
-        scene(C2, "실제로 10~17시 출력제어가 있었습니다. 전력거래소 전망 공지가 없던 날입니다", [rect("#ch", frac=0.80)])
+        scene(C1, "실제로 10~17시 출력제어가 있었습니다. 전력거래소 전망 공지가 없던 날입니다", [rect("#ch", frac=0.80)])
+
+        # ── 2. 조건 바꿔 보기
+        C2 = "② 조건 바꿔 보기"
+        view("#wif", "start", -150)
+        scene(C2, "같은 날, 같은 모델에 조건만 바꿔 다시 계산해 봅니다", [rect("#wif")], secs=3.5)
+        click(C2, "흐리고 비가 온다면?", '#wiftg button[data-i="1"]', lambda: pg.click('#wiftg button[data-i="1"]'), secs=1.4)
+        scene(C2, "비가 와도 약 50%, 여전히 ‘매우 높음’ — 쉬는 날이라 전기가 남기 쉽습니다", [rect("#wif")])
+        click(C2, "비는 끄고, 평일이었다면?", '#wiftg button[data-i="1"]', lambda: pg.click('#wiftg button[data-i="1"]'), secs=1.0)
+        click(C2, "비는 끄고, 평일이었다면?", '#wiftg button[data-i="0"]', lambda: pg.click('#wiftg button[data-i="0"]'), secs=1.2)
+        scene(C2, "평일이었다면 약 20%, ‘주의’로 떨어집니다 — 모델은 쉬는 날을 가장 크게 봅니다", [rect("#wif")])
 
         # ── 3. 놓친 날: 2025-09-20
         C3 = "③ 놓친 날"
@@ -207,13 +209,22 @@ def main():
         view(".chartbox", "start", -10)
         scene(C3, "실제로는 10~17시 출력제어. 게시판 사유는 전력망 제약 — 공개되지 않는 송전망 사정은 모델이 알 수 없습니다", [rect("#ch", frac=0.80)])
 
-        # ── 4. 한 달: 2025년 10월
-        C4 = "④ 한 달 보기"
-        go("2025-10-25"); view(".mnav", "start", -20)
-        click(C4, "‘달력에 실제 출력제어 표시’를 켜면", "#showact", lambda: pg.check("#showact"))
-        scene(C4, "2025년 10월 출력제어 14일 중 13일이 ‘매우 높음’으로 예보한 날이었습니다", [rect("#cal")])
+        # ── 4. 실시간 예보
+        C4 = "④ 실시간 예보"
+        view("#go25", "start", -20)
+        click(C4, "‘내일 예보 (실시간)’", "#golive", lambda: pg.click("#golive"), secs=1.2)
+        view()
+        scene(C4, "11월 19일부터 매일 17시 20분, 노트북이 기상청 17시 예보와 전력수요를 받아 다음 날을 자동 예보합니다 — 12월 1일(화)은 ‘낮음’", [rect(".hero")], secs=8)
         b.close()
     (ROOT / "demo" / "_f.png").unlink(missing_ok=True)
+
+    # ── 4-1. 그 자리에서 다시 계산 (노트북에서 실제로 실행한 출력, 2026-11-30)
+    term = TERMINAL.strip("\n").splitlines()
+    im = Image.new("RGB", (W, PAGE_H), (24, 26, 32)); d = ImageDraw.Draw(im); f = font("Medium", 30)
+    d.text((80, 60), "PS> scripts\\stage_replay.bat", font=font("Bold", 30), fill=(140, 200, 140))
+    for i, ln in enumerate(term):
+        d.text((80, 130 + i * 52), ln, font=f, fill=(255, 210, 120) if "▶" in ln or "같음" in ln else (230, 232, 236))
+    film.hold(compose(im, "어제 17:20에 받은 원본 자료로, 인터넷 없이 2초 만에 다시 계산 — 기록과 같은 값이 나옵니다", "④ 실시간 예보"), 8.5)
 
     # ── 5. 끝
     film.hold(card([("2026년 1~10월 출력제어 82일 중", 44, "Medium", 16), ("69일을 전날 알렸습니다", 92, "Black", 40),

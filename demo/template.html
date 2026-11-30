@@ -92,6 +92,13 @@ footer{font-size:12.5px;color:var(--muted)}
 .stairs{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:8px 12px;align-items:center;font-size:14px}
 .stairs .tr{height:18px;background:var(--bg);border-radius:4px}
 .stairs .tr span{display:block;height:100%;border-radius:4px;min-width:3px}
+.wif{border:2px solid var(--accent);border-radius:12px;padding:12px 16px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,420px);gap:10px 28px;align-items:center;background:var(--panel)}
+@media (max-width:820px){.wif{grid-template-columns:minmax(0,1fr)}}
+.wif .tg{display:flex;flex-wrap:wrap;gap:8px}
+.wif .tg button{font-size:15px;padding:8px 14px;border-radius:99px}
+.wif .tg button[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff;font-weight:700}
+.wif .out{display:flex;flex-direction:column;gap:2px}
+.wif .big{font-size:30px;font-weight:800;line-height:1.2}
 details summary{cursor:pointer;font-size:13px;color:var(--muted)}
 </style>
 
@@ -108,6 +115,14 @@ details summary{cursor:pointer;font-size:13px;color:var(--muted)}
     <div class="scale4" id="lv"></div>
   </div>
   <div class="prep"><b class="small">대비</b><ul id="todo"></ul></div>
+</section>
+
+<section class="wif" id="wif" hidden>
+  <div style="display:flex;flex-direction:column;gap:8px">
+    <div><b>조건 바꿔 보기</b> <span class="small muted">— 같은 날, 같은 모델에 바꾼 조건을 넣어 다시 계산한 값</span></div>
+    <div class="tg" id="wiftg"></div>
+  </div>
+  <div class="out"><span class="small muted" id="wifcap"></span><span class="big" id="wifp"></span><span class="small muted" id="wifbase"></span></div>
 </section>
 
 <section class="chartbox">
@@ -215,6 +230,24 @@ function chart(){
   $("chcap").textContent=(nu&&!nc?"지난 2주 중 "+nu+"일은 출력제어 실적이 아직 게시판에 올라오지 않았습니다(미확인). 회색 띠는 쉬는 날입니다.":nc?"지난 2주 동안 출력제어는 "+nc+"일 있었고, 그중 "+noff+"일이 쉬는 날(회색 띠)이었습니다.":"지난 2주 동안 출력제어는 없었습니다. 회색 띠는 쉬는 날입니다.")+" 빨간 점과 블록이 실제 출력제어가 있던 날입니다. 한낮 수요는 11~14시 평균입니다.";
 }
 let cur=new Date(2025,10,1), sel="2025-11-02", reveal=false;
+const WIF=__WHATIF__;let wbits="";
+function whatif(){const w=WIF[sel],r=byDate[sel];$("wif").hidden=!w;if(!w)return;
+  if(wbits.length!==w.toggles.length)wbits="0".repeat(w.toggles.length);
+  $("wiftg").innerHTML=w.toggles.map((t,i)=>'<button aria-pressed="'+(wbits[i]==="1")+'" data-i="'+i+'">'+t.label+'</button>').join("");
+  $("wiftg").querySelectorAll("button").forEach(b=>b.onclick=()=>{const i=+b.dataset.i;wbits=wbits.slice(0,i)+(wbits[i]==="1"?"0":"1")+wbits.slice(i+1);whatif()});
+  const c=w.combos[wbits],pr=c.prob,pct=pr<0.05?"5% 미만":pr>=0.65?"70% 이상":"약 "+(Math.round(pr*10)*10)+"%",on=wbits.includes("1");
+  $("wifcap").textContent=on?"바꾼 조건: "+w.toggles.filter((t,i)=>wbits[i]==="1").map(t=>t.short).join(" · "):"조건을 눌러 보세요 (지금은 실제 조건 그대로)";
+  $("wifp").innerHTML='출력제어 확률 <span style="color:'+LVT[c.level]+'">'+pct+'</span> <span class="pill '+c.level.replace(" ","")+'" style="vertical-align:6px">'+c.level+'</span>';
+  $("wifbase").textContent=on?"실제 예보: 70% 이상 · 매우 높음 (조건을 바꾸지 않았을 때)":"모델: "+w.model;
+}
+// 시연용 단축키: 1 맞힌 날 · 2 조건 바꿔 보기 · 3 놓친 날 · 4 실시간 예보 · R 실제 결과 보기 · 0 조건 되돌리기
+function jump(d){sel=d;cur=new Date(+d.slice(0,4),+d.slice(5,7)-1,1);reveal=false;wbits="";cal();show();window.scrollTo({top:0,behavior:"smooth"})}
+document.addEventListener("keydown",e=>{if(e.target.tagName==="INPUT"||e.ctrlKey||e.metaKey||e.altKey)return;const k=e.key.toLowerCase();
+  if(k==="1")jump("2025-11-02");else if(k==="2"){if(sel!=="2025-11-02")jump("2025-11-02");setTimeout(()=>$("wif").scrollIntoView({behavior:"smooth",block:"start"}),50)}
+  else if(k==="3")jump("2025-09-20");else if(k==="4"&&lastLive)jump(lastLive);
+  else if(k==="r"&&byDate[sel]&&byDate[sel].period!=="live"){reveal=true;show();$("wif").hidden?window.scrollTo({top:0,behavior:"smooth"}):$("ch").scrollIntoView({behavior:"smooth",block:"center"})}
+  else if(k==="0"){wbits="";whatif()}});
+
 const LIVE=D.filter(r=>r.period==="live");const lastLive=LIVE.length?LIVE[LIVE.length-1].date:null;
 const MIN=new Date(2025,6,1), MAX=lastLive?new Date(+lastLive.slice(0,4),+lastLive.slice(5,7)-1,1):new Date(2026,9,1);
 const $=id=>document.getElementById(id);
@@ -233,7 +266,7 @@ function cal(){
     const cls=(r?"lv-"+r.level.replace(" ",""):"")+(k===sel?" sel":"")+(r&&$("showact").checked&&r.y?" act":"");
     h+='<button class="'+cls+'" data-d="'+k+'" aria-label="'+k+(r?" 위험도 "+r.level:"")+'">'+d+"</button>"}
   $("cal").innerHTML=h;
-  $("cal").querySelectorAll("button").forEach(b=>b.onclick=()=>{sel=b.dataset.d;reveal=false;cal();show()});
+  $("cal").querySelectorAll("button").forEach(b=>b.onclick=()=>{sel=b.dataset.d;reveal=false;wbits="";cal();show()});
   $("prev").disabled=(cur<=MIN);$("next").disabled=(cur>=MAX);
   const isLive=!!(byDate[sel]&&byDate[sel].period==="live");const p26=cur.getFullYear()===2026&&!isLive;$("go25").className=(!p26&&!isLive)?"on":"";$("go26").className=p26?"on":"";$("golive").className=isLive?"on":"";$("k25").hidden=p26||isLive;$("k26").hidden=!(p26||isLive);$("actlg").hidden=!$("showact").checked;
 }
@@ -247,7 +280,7 @@ function show(){
   const pr=r.prob, pct=pr<0.05?"5% 미만":pr>=0.65?"70% 이상":"약 "+(Math.round(pr*10)*10)+"%";
   $("prob").textContent=pct;$("prob").style.color=LVT[r.level];
   $("thr").textContent="(모델 점수 "+r.p.toFixed(3)+" · 주의 "+r.thr_watch.toFixed(3)+" · 높음 "+r.thr_high.toFixed(3)+" · 매우 높음 "+r.thr_vhigh.toFixed(3)+" 이상)";
-  chart();
+  chart();whatif();
   rows($("up"),parse(r.up),false);const dn=parse(r.down);$("downbox").hidden=!dn.length;rows($("down"),dn,true);
   const tr=parse(r.trend)[0];$("trend").textContent=tr?"배경: "+tr[0]+" — 해마다 늘어나는 추세라 그날의 원인과 따로 표시 ("+(tr[1]>0?"+":"")+tr[1].toFixed(2)+")":"";
   $("todo").innerHTML=TODO[r.level].map(x=>"<li>"+x+"</li>").join("");
