@@ -191,6 +191,15 @@ footer details summary{font-size:14px}
 .p1 .heroL #d{grid-column:1/-1}
 .p1 h1{white-space:nowrap;font-size:clamp(28px,3.6vw,46px);line-height:1.1;letter-spacing:-.02em}
 .p1 .scale4{margin-bottom:4px}
+
+.llog{display:flex;flex-direction:column;gap:2px;min-height:0;overflow:hidden}
+.llog .lh{display:flex;flex-direction:column;gap:2px;margin-bottom:6px}
+.llog .lh b{font-size:19px}
+.lrow{display:grid;grid-template-columns:64px 12px 1fr auto;align-items:center;gap:8px;padding:5px 8px;border:0;border-radius:8px;background:none;text-align:left;font-size:14.5px;width:100%}
+.lrow:hover{background:var(--bg)} .lrow.on{background:var(--bg);outline:2px solid var(--ink)}
+.lrow .ld{font-family:var(--mono);font-size:13.5px;color:var(--muted)} .lrow .lc{width:12px;height:12px;border-radius:3px}
+.lrow .lp{font-family:var(--mono);font-size:13.5px}
+.rcard:has(.llog:not([hidden])){justify-content:flex-start}
 </style>
 
 <div class="wrap">
@@ -222,6 +231,7 @@ footer details summary{font-size:14px}
       <b class="rlab">실제로는?</b>
       <div class="rverd" id="verd" hidden></div>
       <div id="res1" hidden></div>
+      <div class="llog" id="llog" hidden></div>
       <div class="small muted" id="rhint">예보를 먼저 보고, 눌러서 실제 결과와 맞춰 봅니다.</div>
       <button class="primary" id="reveal1">실제 결과 보기</button>
     </div>
@@ -320,7 +330,7 @@ function chart(){
     s+=tx(x,44,(i===0||k.slice(8)==="01")?md(k):+k.slice(8),'text-anchor="middle"'+(o?' style="fill:var(--vh)"':''))+tx(x,62,DOWS[new Date(k+"T00:00:00").getDay()]+(last?" · 오늘":""),'text-anchor="middle"'+(o?' class="lab" style="fill:var(--vh)"':''));
     if(vals[i]!==null){const y=Y(vals[i]);s+=c?'<circle cx="'+x+'" cy="'+y+'" r="7" fill="var(--vh)" stroke="var(--panel)" stroke-width="2"/>'+tx(x,y+23,vals[i].toFixed(1),'text-anchor="middle" class="lab" style="fill:var(--vh)"'):'<circle cx="'+x+'" cy="'+y+'" r="3.5" fill="var(--panel)" stroke="var(--muted)" stroke-width="1.5"/>'}
     if(c){nc++;if(o)noff++;s+='<rect x="'+(x-cw/2+4)+'" y="'+sy+'" width="'+(cw-8)+'" height="38" fill="var(--vh)"/>'+tx(x,sy+25,(a[1]||"있음").replace(/시$/,""),'text-anchor="middle" class="lab" style="fill:#fff;font-size:14.5px"')}
-    else{if(un)nu++;s+=tx(x,sy+24,un?"미확인":"없음",'text-anchor="middle"')}});
+    else{if(un)nu++;s+=tx(x,sy+24,un?(byDate[k]&&byDate[k].period==="live"?"대기":"미확인"):"없음",'text-anchor="middle"')}});
   s+='<line x1="'+TX+'" x2="'+TX+'" y1="20" y2="'+(H-24)+'" stroke="var(--ink)" stroke-width="2" stroke-dasharray="6 4"/>'+tx(TX-8,H-8,"여기까지 실제",'text-anchor="end"')+tx(TX+8,H-8,"여기부터 예보",'class="lab" style="fill:'+LVT[r.level]+'"');
   s+=tx(TC,44,md(sel),'text-anchor="middle" style="fill:'+LVT[r.level]+';font-size:15px"')+tx(TC,62,DOWS[new Date(sel+"T00:00:00").getDay()]+" · 내일"+(r.holiday?" ("+r.holiday+")":""),'text-anchor="middle" class="lab" style="fill:'+LVT[r.level]+';font-size:15px"');
   const pr=r.prob,num=pr<0.05?"5%":pr>=0.65?"70%":(Math.round(pr*10)*10)+"%",sub=pr<0.05?"미만":pr>=0.65?"이상":"안팎";
@@ -377,10 +387,16 @@ function cal(){
 }
 function rows(el,list,neg){const mx=Math.max(0.05,...list.map(x=>Math.abs(x[1])));
   el.innerHTML=list.map(([t,v],i)=>{const k=t.indexOf(" (");const h=k>0?t.slice(0,k):t,d=k>0?t.slice(k+2).replace(/\)$/,""):"";return '<span class="rkc"><i class="rk'+(neg?" neg":"")+'">'+(i+1)+'</i></span><span class="rt"><b>'+h+'</b>'+(d?'<small>'+d+'</small>':'')+'</span><span class="bw"><span class="b'+(neg?" neg":"")+'" style="width:'+(100*Math.abs(v)/mx).toFixed(0)+'%"></span></span><span class="num">'+(v>0?"+":"")+v.toFixed(2)+"</span>"}).join("")||'<span class="muted small">뚜렷한 원인 없음</span>'}
+function c2(live){$("res1").style.display=live?"none":"";document.querySelector("#rcard .rlab").hidden=live}
 function show(){show0();const a=$("reveal"),b=$("res");$("reveal1").hidden=a.hidden;$("rhint").hidden=a.hidden;$("res1").hidden=b.hidden;$("res1").innerHTML=b.innerHTML;
   {const r=byDate[sel],v=$("verd"),c=$("rcard");let t="",k="";if(r&&!b.hidden&&r.period!=="live"&&!(r.label||"").includes("잠정")){const al=r.level==="높음"||r.level==="매우 높음";
    if(r.y&&al){t="적중 · 미리 알린 출력제어";k="ok"}else if(!r.y&&!al){t="적중 · 경보 없었고 실제로도 없음";k="ok"}else if(r.y){t="놓친 날 · 경보 없이 출력제어";k="miss"}else{t="헛경보 · 경보했지만 없음";k="miss"}}
-   v.textContent=t;v.hidden=!t;v.className="rverd "+k;c.className="rcard"+(k?" "+k:"")}if(typeof fit==="function")requestAnimationFrame(fit)}
+   v.textContent=t;v.hidden=!t;v.className="rverd "+k;c.className="rcard"+(k?" "+k:"")}
+  {const r=byDate[sel],L=$("llog"),live=!!(r&&r.period==="live");L.hidden=!live;c2(live);
+   if(live){const P=x=>x<0.05?"5% 미만":x>=0.65?"70% 이상":"약 "+Math.round(x*10)*10+"%";
+    L.innerHTML='<div class="lh"><b>매일 17:20 자동 예보 기록</b><span class="small muted">'+LIVE.length+'일째 · 정답은 전력거래소 실적 글이 올라오면 확인</span></div>'+
+     LIVE.slice(-10).reverse().map(x=>'<button class="lrow'+(x.date===sel?' on':'')+'" data-d="'+x.date+'"><span class="ld">'+(+x.date.slice(5,7))+'/'+(+x.date.slice(8))+' '+x.dow+'</span><i class="lc" style="background:'+LVC[x.level]+'"></i><span class="ll">'+x.level+'</span><span class="lp">'+P(x.prob)+'</span></button>').join("")+(LIVE.length>10?'<div class="small muted" style="padding:4px 8px">그 전 '+(LIVE.length-10)+'일은 ③ 달력의 "내일 예보"에서</div>':'');
+    L.querySelectorAll(".lrow").forEach(b=>b.onclick=()=>{jump(b.dataset.d);go(1)})}}if(typeof fit==="function")requestAnimationFrame(fit)}
 function show0(){
   const r=byDate[sel];if(!r)return;const dt=new Date(sel+"T00:00:00");
   $("d").textContent="내일, "+(+sel.slice(0,4))+"년 "+(+sel.slice(5,7))+"월 "+(+sel.slice(8))+"일 "+r.dow+"요일"+(r.holiday?" · "+r.holiday:"");
@@ -424,5 +440,6 @@ let page=1;function go(n){page=Math.max(1,Math.min(3,n));document.body.dataset.p
 document.querySelectorAll(".pages button").forEach(b=>b.onclick=()=>go(+b.dataset.p));
 document.addEventListener("keydown",e=>{if(e.target.tagName==="INPUT"||e.ctrlKey||e.metaKey||e.altKey)return;
   if(e.key==="ArrowRight"||e.key==="PageDown"){go(page+1);e.preventDefault()}else if(e.key==="ArrowLeft"||e.key==="PageUp"){go(page-1);e.preventDefault()}});
+if(lastLive){sel=lastLive;cur=new Date(+sel.slice(0,4),+sel.slice(5,7)-1,1)}
 cal();show();go(1);
 </script>
