@@ -114,7 +114,7 @@ function slide(sec, title, opts = {}) {
 // ───────────── 5. 해결
 {
   const s = slide("04  해결", "전날 17시, 내일의 출력제어를 예보문으로");
-  const iw = 7.9, ih = iw * 1330 / 2440;
+  const iw = 7.05, ih = iw * 1580 / 2440;
   box(s, 0.62, 1.92, iw + 0.16, ih + 0.16, K.line);
   s.addImage({ path: DEMO, x: 0.7, y: 2.0, w: iw, h: ih });
   T(s, "시연 화면 · 2025년 11월 2일(일)을 하루 전 17시에 예보한 장면", { x: 0.7, y: 2.0 + ih + 0.2, w: iw, h: 0.3, fontSize: 11, color: K.mute });

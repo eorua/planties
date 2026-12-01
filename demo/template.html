@@ -3,20 +3,15 @@
 <style>
 /* 배치: 왼쪽 달력(날짜 고르기), 오른쪽 그날 예보(위험도 → 원인 → 대응 → 실제 결과). 좁은 화면에서는 위아래로. */
 :root{
-  --bg:#f4f6f9; --panel:#ffffff; --ink:#152033; --muted:#5d6879; --line:#dde3ec;
-  --vh:#a3261a; --vh-bg:#f3a99e; --hi:#d9552f; --hi-bg:#fbdfd3; --wa:#b77700; --wa-bg:#fdf0cf; --lo:#1d8152; --lo-bg:#dff2e7;
-  --accent:#1d5fc4; --bar:#1d5fc4; --bar-neg:#9aa6b8;
+  /* 색: 본선 발표자료와 같은 팔레트 (종이색 바탕, 검정 글씨, 주황 한 색). 위험도 4색도 발표자료와 같다. 발표장 화면용이라 밝은 화면 하나만 쓴다. */
+  --bg:#f6f4ef; --panel:#ffffff; --ink:#15161a; --muted:#5f5f66; --line:#dcd7cc; --soft:#ece8df;
+  --vh:#c8401f; --vh-bg:#f6cdbd; --hi:#b85f17; --hi-bg:#fbe1c9; --wa:#876a00; --wa-bg:#f5e9bd; --lo:#3d7838; --lo-bg:#dceada;
+  --vh-c:#e4572e; --hi-c:#f2994a; --wa-c:#e2c25f; --lo-c:#7faf7a;
+  --accent:#15161a; --sig:#e4572e; --bar:#e4572e; --bar-neg:#b9b3a7;
   --sans:"Pretendard","Apple SD Gothic Neo","Malgun Gothic","Noto Sans KR","Noto Sans CJK KR",sans-serif;
-  --mono:ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+  --mono:var(--sans);
+  color-scheme:light;
 }
-@media (prefers-color-scheme: dark){ :root:not([data-theme="light"]){
-  --bg:#0f1520; --panel:#171f2d; --ink:#e7ecf4; --muted:#9ba6b8; --line:#2b3547;
-  --vh:#ff5a45; --vh-bg:#6e2a23; --hi:#ff9466; --hi-bg:#4a2d20; --wa:#f1b545; --wa-bg:#46391a; --lo:#58c98f; --lo-bg:#1c3b2b;
-  --accent:#78acff; --bar:#78acff; --bar-neg:#56627a; color-scheme:dark } }
-:root[data-theme="dark"]{
-  --bg:#0f1520; --panel:#171f2d; --ink:#e7ecf4; --muted:#9ba6b8; --line:#2b3547;
-  --vh:#ff5a45; --vh-bg:#6e2a23; --hi:#ff9466; --hi-bg:#4a2d20; --wa:#f1b545; --wa-bg:#46391a; --lo:#58c98f; --lo-bg:#1c3b2b;
-  --accent:#78acff; --bar:#78acff; --bar-neg:#56627a; color-scheme:dark }
 *{box-sizing:border-box}
 [hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:15px;line-height:1.6;
@@ -100,6 +95,29 @@ footer{font-size:12.5px;color:var(--muted)}
 .wif .out{display:flex;flex-direction:column;gap:2px}
 .wif .big{font-size:30px;font-weight:800;line-height:1.2}
 details summary{cursor:pointer;font-size:13px;color:var(--muted)}
+
+/* ── 가독성 (발표장 화면·태블릿): 기본 글자 17px, 작은 글자도 14px 이상, 숫자는 같은 너비 */
+body{font-size:17px}
+.small{font-size:14.5px} .note{font-size:14.5px} .legend{font-size:14px} footer{font-size:14px;line-height:1.7}
+.num{font-family:var(--sans);font-variant-numeric:tabular-nums}
+h2{font-size:18px} .chead h2{font-size:21px} .bar .ttl{font-size:18px}
+.cal .h{font-size:14px} .cal button{font-size:16px;padding:10px 0;font-variant-numeric:tabular-nums}
+.cal button.sel{border-color:var(--ink);border-width:3px}
+.seg button{font-size:15px;padding:8px 6px}
+.scale4 div{font-size:15px} .scale4 .on{font-size:20px} .scale4 i{height:10px}
+.reasons{font-size:16.5px;grid-template-columns:minmax(0,1fr) 140px 60px} .reasons .b{height:12px}
+.stairs{font-size:16px} .kpis b{font-size:26px;font-family:var(--sans)} .kpis div{font-size:15px}
+.cap{font-size:14px} .chart text{font-size:13.5px} .chart .lab{font-size:14.5px}
+.pill{font-size:16px} .yes{color:var(--vh)}
+button.primary{background:var(--ink);border-color:var(--ink);font-size:18px;padding:12px}
+button:hover{border-color:var(--ink)} button:focus-visible{outline-color:var(--sig)}
+.seg button.on{background:var(--ink);border-color:var(--ink)}
+.wif{border-color:var(--sig);background:#fff}
+.wif .tg button{font-size:16px;padding:10px 16px;border-color:var(--line)}
+.wif .tg button[aria-pressed="true"]{background:var(--ink);border-color:var(--ink)}
+.wif .big{font-size:32px}
+.panel{border-color:var(--line)}
+.prep{border-left-color:var(--sig)}
 </style>
 
 <div class="wrap">
@@ -185,7 +203,7 @@ details summary{cursor:pointer;font-size:13px;color:var(--muted)}
 const D=__DATA__;
 const byDate={};D.forEach(r=>byDate[r.date]=r);
 const LOAD=__LOAD__, LV4={k25:__K25_LVJSON__,k26:__K26_LVJSON__};
-const LVC={"매우 높음":"var(--vh)","높음":"var(--hi)","주의":"var(--wa)","낮음":"var(--lo)"};
+const LVC={"매우 높음":"var(--vh-c)","높음":"var(--hi-c)","주의":"var(--wa-c)","낮음":"var(--lo-c)"};
 const iso=t=>t.getFullYear()+"-"+pad(t.getMonth()+1)+"-"+pad(t.getDate());
 const shift=(s,n)=>{const t=new Date(s+"T00:00:00");t.setDate(t.getDate()+n);return iso(t)};
 function stairs(id,s){$(id).innerHTML=Object.entries(s).map(([k,v])=>{const r=v.days?v.curtailed/v.days:0;
@@ -276,7 +294,7 @@ function show(){
   const r=byDate[sel];if(!r)return;const dt=new Date(sel+"T00:00:00");
   $("d").textContent="내일, "+(+sel.slice(0,4))+"년 "+(+sel.slice(5,7))+"월 "+(+sel.slice(8))+"일 "+r.dow+"요일"+(r.holiday?" · "+r.holiday:"");
   const pv=new Date(dt.getTime()-864e5);$("when").textContent=pv.getFullYear()+"-"+pad(pv.getMonth()+1)+"-"+pad(pv.getDate())+" 17시 발표";
-  $("lv").innerHTML=["낮음","주의","높음","매우 높음"].map(k=>'<div'+(k===r.level?' class="on" style="color:'+LVT[k]+'"':'')+'><i style="background:'+(k===r.level?LVT[k]:LVB[k])+'"></i>'+k+'</div>').join("");
+  $("lv").innerHTML=["낮음","주의","높음","매우 높음"].map(k=>'<div'+(k===r.level?' class="on" style="color:'+LVT[k]+'"':'')+'><i style="background:'+LVC[k]+';opacity:'+(k===r.level?1:.35)+'"></i>'+k+'</div>').join("");
   const pr=r.prob, pct=pr<0.05?"5% 미만":pr>=0.65?"70% 이상":"약 "+(Math.round(pr*10)*10)+"%";
   $("prob").textContent=pct;$("prob").style.color=LVT[r.level];
   $("thr").textContent="(모델 점수 "+r.p.toFixed(3)+" · 주의 "+r.thr_watch.toFixed(3)+" · 높음 "+r.thr_high.toFixed(3)+" · 매우 높음 "+r.thr_vhigh.toFixed(3)+" 이상)";
