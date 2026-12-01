@@ -130,11 +130,22 @@ body[data-page="3"] .grid{grid-template-columns:minmax(0,380px) minmax(0,1fr)}
 @media (max-width:820px){body[data-page="3"] .grid{grid-template-columns:minmax(0,1fr)}}
 body[data-page="2"] .reasons{font-size:19px} body[data-page="2"] h2{font-size:21px}
 body[data-page="1"] .hero h1{font-size:clamp(30px,4.2vw,48px)}
-body[data-page="1"] .chart svg{max-height:calc(100vh - 380px);min-height:260px;min-width:0;margin:0 auto}
+body[data-page="1"] .chart svg{max-height:calc(100vh - 330px);min-height:260px;min-width:0;margin:0 auto}
 body[data-page="1"] #chcap{display:none} body[data-page="1"] .chartbox{padding-top:8px}
 .chead .act1{margin-left:auto} .chead .act1 .primary{font-size:16px;padding:8px 22px}
 body[data-page="1"] .chead>.small{display:none}
-body[data-page="1"] .wrap{gap:12px} body{padding-block:14px 24px}
+body[data-page="1"] .wrap{gap:12px} body{padding-block:14px 18px}
+/* ② 원인(왼쪽)과 조건 바꿔 보기(오른쪽)를 나란히, 결과 버튼은 ①에만 */
+body[data-page="2"] .grid{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);align-items:stretch}
+@media (max-width:820px){body[data-page="2"] .grid{grid-template-columns:minmax(0,1fr)}}
+.grid .wif{grid-template-columns:minmax(0,1fr);align-content:start;gap:18px;padding:20px 22px}
+.grid .wif .tg{flex-direction:column;align-items:stretch}.grid .wif .tg button{text-align:left;font-size:17px;padding:12px 18px}
+.grid .wif .out{border-top:1px solid var(--line);padding-top:14px}.grid .wif .big{font-size:34px}
+body[data-page="2"] .result{display:none}
+body[data-page="2"] .reasons{grid-template-columns:minmax(0,1fr) minmax(60px,130px) 52px}
+/* 화면 위 단축키 안내는 작게, 좁은 화면에서는 숨김 */
+.pages .keys{font-size:13px} @media (max-width:1100px){.pages .keys{display:none}}
+footer details summary{font-size:14px}
 </style>
 
 <div class="wrap">
@@ -218,7 +229,7 @@ body[data-page="1"] .wrap{gap:12px} body{padding-block:14px 24px}
   <div class="small muted">헛경보("높음" 이상인데 없던 날)는 __K26_FA__번입니다. 2026년 시간별 태양광·원전 실적은 아직 공개되지 않아(2027년 예정) 그 입력을 빼고 예측했습니다. 결과를 보기 전에 계획을 공개한 시험(공지 입력 없음, 당시 정답 기준)은 __K26_PREREG__이었고, 전날 공지 입력은 그 뒤에 더했습니다. 전망 글이 전날까지 게시판에 올라온 날만 쓰면 __K26POST_HIT__, 헛경보 __K26POST_FA__번이고, 두 정보 없이 공개 자료만 쓰면 __K26PUB_HIT__, 헛경보 __K26PUB_FA__번입니다. 6/14 이후 정답은 전력거래소 게시판 실적입니다(10월 31일까지 실적 글 반영, 2026-11-25 확인).</div>
 </section>
 
-<footer data-pg="3">이 모델은 사용자가 전날까지의 출력제어 여부와 전력거래소의 전날 전망을 안다고 가정합니다(출력제어를 하거나 지시받는 쪽). 전망 글 73건 중 51건은 전날까지, 22건은 당일·사후에 게시판에 올라왔습니다. 확률과 "매우 높음" 단계, 전날 공지 입력은 2026-11-12에 더했습니다(시험 결과를 본 뒤). 모델의 예측 점수와 순위는 그대로이고, 확률 보정과 단계 선은 매달 그 전 12개월의 예보 결과로만 정합니다(그달의 실제 결과는 쓰지 않음). 원인은 입력 묶음 하나를 학습 자료의 중앙값으로 바꿨을 때 점수가 얼마나 내려가는지로 잰 값입니다(그날 예측에 쓴 모델 그대로). 모델이 무엇을 보고 판단했는지를 보여 줄 뿐, 실제 원인을 증명하지는 않습니다. 송전망 제약·원전 정비 일정처럼 공개되지 않은 정보는 모델이 알지 못합니다. 자료: 저장소 eorua/planties의 outputs/demo_days.csv (src/explain.py), demo_days_2026.csv (src/explain_2026.py).</footer>
+<footer data-pg="3"><details><summary>가정·자료 출처 설명 보기</summary>이 모델은 사용자가 전날까지의 출력제어 여부와 전력거래소의 전날 전망을 안다고 가정합니다(출력제어를 하거나 지시받는 쪽). 전망 글 73건 중 51건은 전날까지, 22건은 당일·사후에 게시판에 올라왔습니다. 확률과 "매우 높음" 단계, 전날 공지 입력은 2026-11-12에 더했습니다(시험 결과를 본 뒤). 모델의 예측 점수와 순위는 그대로이고, 확률 보정과 단계 선은 매달 그 전 12개월의 예보 결과로만 정합니다(그달의 실제 결과는 쓰지 않음). 원인은 입력 묶음 하나를 학습 자료의 중앙값으로 바꿨을 때 점수가 얼마나 내려가는지로 잰 값입니다(그날 예측에 쓴 모델 그대로). 모델이 무엇을 보고 판단했는지를 보여 줄 뿐, 실제 원인을 증명하지는 않습니다. 송전망 제약·원전 정비 일정처럼 공개되지 않은 정보는 모델이 알지 못합니다. 자료: 저장소 eorua/planties의 outputs/demo_days.csv (src/explain.py), demo_days_2026.csv (src/explain_2026.py).</details></footer>
 </div>
 
 <script>
@@ -312,7 +323,7 @@ function cal(){
 }
 function rows(el,list,neg){const mx=Math.max(0.05,...list.map(x=>Math.abs(x[1])));
   el.innerHTML=list.map(([t,v])=>'<span>'+t+'</span><span class="b'+(neg?" neg":"")+'" style="width:'+(100*Math.abs(v)/mx).toFixed(0)+'%"></span><span class="num small muted">'+(v>0?"+":"")+v.toFixed(2)+"</span>").join("")||'<span class="muted small">뚜렷한 원인 없음</span>'}
-function show(){show0();const a=$("reveal"),b=$("res");$("reveal1").hidden=a.hidden;$("res1").hidden=b.hidden;$("res1").innerHTML=b.innerHTML}
+function show(){show0();const a=$("reveal"),b=$("res");$("reveal1").hidden=a.hidden;$("res1").hidden=b.hidden;$("res1").innerHTML=b.innerHTML;if(typeof fit==="function")requestAnimationFrame(fit)}
 function show0(){
   const r=byDate[sel];if(!r)return;const dt=new Date(sel+"T00:00:00");
   $("d").textContent="내일, "+(+sel.slice(0,4))+"년 "+(+sel.slice(5,7))+"월 "+(+sel.slice(8))+"일 "+r.dow+"요일"+(r.holiday?" · "+r.holiday:"");
@@ -337,16 +348,21 @@ $("prev").onclick=()=>{cur=new Date(cur.getFullYear(),cur.getMonth()-1,1);cal()}
 $("next").onclick=()=>{cur=new Date(cur.getFullYear(),cur.getMonth()+1,1);cal()};
 $("reveal").onclick=$("reveal1").onclick=()=>{reveal=true;show()};
 $("showact").onchange=cal;
+document.querySelector("footer details").addEventListener("toggle",()=>fit());
 $("go25").onclick=()=>{cur=new Date(2025,10,1);sel="2025-11-02";reveal=false;cal();show()};
 $("golive").onclick=()=>{sel=lastLive;cur=new Date(+sel.slice(0,4),+sel.slice(5,7)-1,1);reveal=false;cal();show()};
 $("go26").onclick=()=>{cur=new Date(2026,4,1);sel="2026-05-05";reveal=false;cal();show()};
 $("golive").hidden=!lastLive;
 stairs("st25",LV4.k25);stairs("st26",LV4.k26);
 // 화면(페이지) 전환. 성적 칸(k25·k26)은 ③에서 달력 옆에 놓는다
-const grid=document.querySelector(".grid");grid.appendChild($("k25"));grid.appendChild($("k26"));
+const grid=document.querySelector(".grid");grid.appendChild($("wif"));grid.appendChild($("k25"));grid.appendChild($("k26"));
+// 어떤 화면에서도 스크롤이 생기지 않게: 내용이 화면보다 길면 전체를 조금 줄인다(최소 75%)
+function fit(){const w=document.querySelector(".wrap");w.style.zoom=1;const pad=40,H=document.documentElement.scrollHeight,V=innerHeight;
+  if(H>V+1)w.style.zoom=Math.max(.75,Math.floor((V-pad)/(H-pad)*1000)/1000)}
+addEventListener("resize",()=>{clearTimeout(fit.t);fit.t=setTimeout(fit,80)});
 let page=1;function go(n){page=Math.max(1,Math.min(3,n));document.body.dataset.page=page;
   document.querySelectorAll("[data-pg]").forEach(e=>e.classList.toggle("pghide",+e.dataset.pg!==page));
-  document.querySelectorAll(".pages button").forEach(b=>b.classList.toggle("on",+b.dataset.p===page));window.scrollTo(0,0)}
+  document.querySelectorAll(".pages button").forEach(b=>b.classList.toggle("on",+b.dataset.p===page));window.scrollTo(0,0);fit()}
 document.querySelectorAll(".pages button").forEach(b=>b.onclick=()=>go(+b.dataset.p));
 document.addEventListener("keydown",e=>{if(e.target.tagName==="INPUT"||e.ctrlKey||e.metaKey||e.altKey)return;
   if(e.key==="ArrowRight"||e.key==="PageDown"){go(page+1);e.preventDefault()}else if(e.key==="ArrowLeft"||e.key==="PageUp"){go(page-1);e.preventDefault()}});
