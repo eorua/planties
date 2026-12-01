@@ -200,6 +200,20 @@ footer details summary{font-size:14px}
 .lrow .ld{font-family:var(--mono);font-size:13.5px;color:var(--muted)} .lrow .lc{width:12px;height:12px;border-radius:3px}
 .lrow .lp{font-family:var(--mono);font-size:13.5px}
 .rcard:has(.llog:not([hidden])){justify-content:flex-start}
+
+/* page 1 v2: hero row (확률 + 대비) / chart | side card */
+.p1{grid-template-areas:"h s" "c s";grid-template-rows:auto 1fr;row-gap:14px}
+.p1H{grid-area:h}
+.p1L{grid-area:c} .p1R{grid-area:s}
+.p1 .prep{margin:0;padding:4px 0 4px 16px}
+.p1 .prep ul{margin:4px 0 0;padding-left:18px;font-size:14px;line-height:1.4}
+.p1R{display:flex;flex-direction:column;gap:14px}.p1R .rcard{flex:1;box-sizing:border-box}
+@media (max-width:900px){.p1{grid-template-areas:"h" "c" "s"}.p1H{grid-template-columns:1fr}}
+/* page 3: 성적 칸 채우기 */
+body[data-page="3"] #k25 .stairs,body[data-page="3"] #k26 .stairs{flex:1;align-content:space-evenly;row-gap:0}
+body[data-page="3"] .stairs .tr{height:26px}
+body[data-page="3"] .stairs{font-size:17px}
+.stairnote{font-size:15px;color:var(--ink);background:var(--bg);border-radius:10px;padding:10px 14px;line-height:1.5}
 </style>
 
 <div class="wrap">
@@ -209,24 +223,27 @@ footer details summary{font-size:14px}
 </header>
 
 <nav class="pages" aria-label="화면">
-  <button data-p="1">① 내일 예보</button><button data-p="2">② 왜 그렇게 봤나 · 조건 바꿔 보기</button><button data-p="3">③ 날짜 고르기 · 성적</button>
+  <button data-p="1">① 예보</button><button data-p="2">② 원인 · 조건</button><button data-p="3">③ 날짜 · 성적</button>
   <span class="small muted keys">← → 화면 넘기기 · 1 맞힌 날 · 2 조건 · 3 놓친 날 · 4 실시간 · R 결과</span>
 </nav>
 
 <section class="p1" data-pg="1">
-  <div class="p1L">
-  <div class="heroL">
-    <div class="muted" id="d"></div>
-    <h1>출력제어 확률 <span id="prob"></span></h1>
-    <div class="scale4" id="lv"></div>
+  <div class="p1H">
+    <div class="heroL">
+      <div class="muted" id="d"></div>
+      <h1>출력제어 확률 <span id="prob"></span></h1>
+      <div class="scale4" id="lv"></div>
+    </div>
   </div>
+  <div class="p1L">
     <div class="chartbox">
-      <div class="chead"><h2>지난 2주의 한낮 전력수요와 실제 출력제어</h2><span class="small muted">선 왼쪽은 실제, 오른쪽은 예보</span></div>
+      <div class="chead"><h2>지난 2주 실적과 내일 예보</h2><span class="small muted">점선 왼쪽은 실제, 오른쪽은 예보</span></div>
       <div class="chart" id="ch"></div>
       <div class="small muted" id="chcap"></div>
     </div>
   </div>
   <aside class="p1R">
+    <div class="prep"><b class="small">대비</b><ul id="todo"></ul></div>
     <div class="rcard" id="rcard">
       <b class="rlab">실제로는?</b>
       <div class="rverd" id="verd" hidden></div>
@@ -235,7 +252,6 @@ footer details summary{font-size:14px}
       <div class="small muted" id="rhint">예보를 먼저 보고, 눌러서 실제 결과와 맞춰 봅니다.</div>
       <button class="primary" id="reveal1">실제 결과 보기</button>
     </div>
-    <div class="prep"><b class="small">대비</b><ul id="todo"></ul></div>
   </aside>
 </section>
 
@@ -278,6 +294,7 @@ footer details summary{font-size:14px}
     <div><b>__K25_FA__번</b><span class="small muted">헛경보 ("높음" 이상인데 없던 날)</span></div>
   </div>
   <div><h2>위험도별 실제 출력제어 비율</h2></div><div class="stairs" id="st25"></div>
+  <div class="stairnote">단계가 오를수록 실제 출력제어 비율도 오릅니다. 위험도만 보고도 얼마나 대비할지 정할 수 있다는 뜻입니다.</div>
   <div class="small muted">가정: 출력제어를 하거나 지시받는 쪽은 ① 전날까지 출력제어가 있었는지 ② 전력거래소의 전날 전망을 안다. 전망 글이 전날까지 게시판에 올라온 날만 쓰면 __K25POST_HIT__, 헛경보 __K25POST_FA__번이고, 두 정보 없이 공개 자료만 쓰면 __K25PUB_HIT__, 헛경보 __K25PUB_FA__번입니다.</div>
 </section>
 
@@ -290,6 +307,7 @@ footer details summary{font-size:14px}
     <div><b>__K26_LO__</b><span class="small muted">"낮음"인 날 중 실제 출력제어 (__K26_LO_N__)</span></div>
   </div>
   <div><h2>위험도별 실제 출력제어 비율</h2></div><div class="stairs" id="st26"></div>
+  <div class="stairnote">단계가 오를수록 실제 출력제어 비율도 오릅니다. 위험도만 보고도 얼마나 대비할지 정할 수 있다는 뜻입니다.</div>
   <div class="small muted">헛경보("높음" 이상인데 없던 날)는 __K26_FA__번입니다. 2026년 시간별 태양광·원전 실적은 아직 공개되지 않아(2027년 예정) 그 입력을 빼고 예측했습니다. 결과를 보기 전에 계획을 공개한 시험(공지 입력 없음, 당시 정답 기준)은 __K26_PREREG__이었고, 전날 공지 입력은 그 뒤에 더했습니다. 전망 글이 전날까지 게시판에 올라온 날만 쓰면 __K26POST_HIT__, 헛경보 __K26POST_FA__번이고, 두 정보 없이 공개 자료만 쓰면 __K26PUB_HIT__, 헛경보 __K26PUB_FA__번입니다. 6/14 이후 정답은 전력거래소 게시판 실적입니다(10월 31일까지 실적 글 반영, 2026-11-25 확인).</div>
 </section>
 
