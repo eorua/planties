@@ -132,37 +132,9 @@ function slide(sec, title, opts = {}) {
   T(s, [{ text: "다른 기간(2025년 하반기)도 같은 계단  ", options: { color: K.mute } }, { text: "70% → 6% → 4% → 0%", options: { bold: true } }], { x: 6.25, y: 6.05, w: 6.4, h: 0.4, fontSize: 13 });
 }
 
-// ───────────── 7. 공정한 시험
-{
-  const s = slide("05  공정한 시험", "이 결과를 믿을 수 있는 이유:\n미래 자료를 보지 않고, 시간 순서대로만 시험했다", { th: 1.3 });
-  // 2023-01 ~ 2026-10 : 46개월
-  const x0 = 0.9, x1 = 12.4, m = (y, mo) => x0 + ((y - 2023) * 12 + (mo - 1)) / 46 * (x1 - x0);
-  const ty = 2.5;
-  [2023, 2024, 2025, 2026].forEach((y) => { line(s, m(y, 1), ty, 0, 2.95, K.line, 0.75); T(s, String(y), { x: m(y, 1) + 0.06, y: ty, w: 1, h: 0.3, fontSize: 12, color: K.mute }); });
-  const bars = [
-    [2023, 1, 2026, 10, 2.95, "BDB7AA", "학습 — 모델은 매달 1일, 지난달 말까지의 자료로 새로 만든다", K.ink],
-    [2025, 1, 2025, 7, 3.6, "8F8A80", "검증 — 설정은 여기서만 정함", "FFFFFF"],
-    [2025, 7, 2026, 1, 4.25, K.ink, "시험 — 설정을 정한 뒤 평가", "FFFFFF"],
-    [2026, 1, 2026, 11, 4.9, K.sig, "독립 시험 — 시험 계획 먼저 공개", "FFFFFF"],
-  ];
-  bars.forEach(([y1, m1, y2, m2, y, c, t, tc]) => {
-    const xa = m(y1, m1), xb = Math.min(m(y2, m2), x1 + 0.25);
-    box(s, xa, y, xb - xa, 0.5, c);
-    const inside = xb - xa > 3.2;
-    T(s, t, { x: inside ? xa + 0.15 : xa - 4.3, y, w: inside ? xb - xa - 0.2 : 4.15, h: 0.5, fontSize: 13, bold: true, color: inside ? tc : K.ink, valign: "middle", align: inside ? "left" : "right" });
-  });
-  const checks = [["입력은 전날 17시에 알 수 있는 값만", "열마다 언제 알 수 있는지 확인, 정답이 새는 통로 점검"], ["처음부터 다시 돌려도 같은 결과", "자동 검증 675개 통과, 데이터 파일 309개 지문 관리"]];
-  checks.forEach((c, i) => {
-    const x = 0.7 + i * 6.05;
-    line(s, x, 5.75, 5.85, 0, K.ink, 1);
-    T(s, c[0], { x, y: 5.85, w: 5.85, h: 0.4, fontSize: 15, bold: true });
-    T(s, c[1], { x, y: 6.25, w: 5.85, h: 0.4, fontSize: 13, color: K.sub });
-  });
-}
-
 // ───────────── 10. 정직한 비교
 {
-  const s = slide("06  비교", "더 많이 잡는 규칙도 있다. 그래도 모델을 쓰는 이유", { note: "2026년 1~10월. 간단한 규칙 = 봄·가을 + 쉬는 날 + 맑음 예보 + 최근 출력제어(학습 없음). PR-AUC 무작위 기준 0.27. 결과를 보기 전 공개한 계획의 모델(70일 중 60일, 헛경보 67번)도 함께 공개." });
+  const s = slide("05  비교", "더 많이 잡는 규칙도 있다. 그래도 모델을 쓰는 이유", { note: "2026년 1~10월. 간단한 규칙 = 봄·가을 + 쉬는 날 + 맑음 예보 + 최근 출력제어(학습 없음). PR-AUC 무작위 기준 0.27. 결과를 보기 전 공개한 계획의 모델(70일 중 60일, 헛경보 67번)도 함께 공개." });
   const head = ["", "우리 모델", "간단한 규칙", "전력거래소 전망"];
   const rows = [
     ["출력제어 82일 중 잡은 날", "69일", "73일", "28일"],
@@ -183,7 +155,7 @@ function slide(sec, title, opts = {}) {
 
 // ───────────── 13. 한계
 {
-  const s = slide("07  한계", "가정과 약점을 그대로 밝힌다");
+  const s = slide("06  한계", "가정과 약점을 그대로 밝힌다");
   const rows = [
     ["가정이 필요하다", "전날까지의 출력제어와 전날 전망을 안다고 가정", "정보를 줄인 결과도 공개: 두 정보가 없으면 74/82일, 헛경보 94번"],
     ["여름·가을 헛경보", "헛경보 59번 중 33번이 6월 14일 이후", "확률과 4단계로 보여 주고, 판단은 사람이"],
@@ -206,7 +178,7 @@ function slide(sec, title, opts = {}) {
 {
   const live = require("fs").readFileSync(require("path").join(__dirname, "../../outputs/live_record.csv"), "utf8").replace(/^﻿/, "").trim().split(/\r?\n/).slice(1).map((l) => l.split(","))
     .map((c) => [c[0].slice(5).replace("-", "/"), c[1], ["매우 높음", "높음", "주의", "낮음"].indexOf(c[9])]);
-  const s = slide("08  실시간 예보", "11월 19일부터 매일 17시 20분,\n내일을 실제로 예보하고 있다", { th: 1.3, note: "실제 결과는 전력거래소 게시판에 1일~11주 뒤 올라와, 올라오는 대로 대조한다. 11~2월은 출력제어가 드문 계절이라 ‘낮음’이 많은 것이 정상." });
+  const s = slide("07  실시간 예보", "11월 19일부터 매일 17시 20분,\n내일을 실제로 예보하고 있다", { th: 1.3, note: "실제 결과는 전력거래소 게시판에 1일~11주 뒤 올라와, 올라오는 대로 대조한다. 11~2월은 출력제어가 드문 계절이라 ‘낮음’이 많은 것이 정상." });
   T(s, [{ text: String(live.length), options: { fontFace: FB, fontSize: 96, color: K.sig } }, { text: " 일 연속 자동 예보", options: { fontSize: 24, bold: true } }], { x: 0.7, y: 2.45, w: 7, h: 1.5, valign: "bottom" });
   // 하루 한 칸, 위험도 색
   const n = live.length, gw = 7.2, cw = Math.min(0.75, (gw - (n - 1) * 0.08) / n);
@@ -227,7 +199,7 @@ function slide(sec, title, opts = {}) {
 
 // ───────────── 14. 팀
 {
-  const s = slide("09  팀", "각자 만든 부분을 각자 설명합니다");
+  const s = slide("08  팀", "각자 만든 부분을 각자 설명합니다");
   const team = [
     ["양성우", "기획 · 시험 설계 · 발표", "문제 정의, 시험 계획과 결과 해석, 전력거래소 게시판 등록일 확인",
       "시험을 믿을 수 있게 만든 원리", ["예측하는 날 뒤의 자료는 학습에 쓰지 않는다 (매달 1일, 지난달 말까지 자료로 모델을 새로 만든다)", "가정이 바뀌면 결과도 바뀐다: 69일 → 게시판만 65일 → 정보 없으면 74일·헛경보 94번"]],
@@ -252,7 +224,7 @@ function slide(sec, title, opts = {}) {
 
 // ───────────── 15. 도구와 출처
 {
-  const s = slide("10  도구와 출처", "AI 도구 · 외부 API · 데이터 출처");
+  const s = slide("09  도구와 출처", "AI 도구 · 외부 API · 데이터 출처");
   const col = (x, w, head, lines) => {
     line(s, x, 2.0, w, 0, K.ink, 1.25);
     T(s, head, { x, y: 2.15, w, h: 0.4, fontSize: 16, bold: true, color: K.sig });
