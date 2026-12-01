@@ -134,7 +134,7 @@ body[data-page="3"] .stairs{row-gap:16px}
 @media (max-width:820px){body[data-page="3"] .grid{grid-template-columns:minmax(0,1fr)}}
 body[data-page="2"] .reasons{font-size:19px} body[data-page="2"] h2{font-size:21px}
 body[data-page="1"] .hero h1{font-size:clamp(30px,4.2vw,48px)}
-body[data-page="1"] .chart svg{max-height:calc(100vh - 315px);min-height:220px;min-width:0;margin:0 auto}
+body[data-page="1"] .chart svg{max-height:calc(100vh - 275px);min-height:220px;min-width:0;margin:0 auto}
 body[data-page="1"] #chcap{display:none} body[data-page="1"] .chartbox{padding-top:8px}
 .chead .act1{margin-left:auto} .chead .act1 .primary{font-size:16px;padding:8px 22px}
 body[data-page="1"] .chead>.small{display:none}
@@ -173,6 +173,24 @@ footer details summary{font-size:14px}
 .grid .wif .tg button{display:flex;justify-content:space-between;align-items:center;gap:12px}
 .grid .wif .tg button::after{content:"";flex:none;width:40px;height:22px;border-radius:99px;background:#e2dfd8 radial-gradient(circle at 11px 50%,#fff 8px,transparent 8.5px)}
 .grid .wif .tg button[aria-pressed="true"]::after{background:var(--sig) radial-gradient(circle at 29px 50%,#fff 8px,transparent 8.5px)}
+
+/* page 1: chart under probability (left), result card (right) */
+.p1{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,290px);gap:28px;align-items:stretch}
+.p1L{display:flex;flex-direction:column;gap:14px;min-width:0}
+.p1R{display:flex;flex-direction:column;gap:18px}
+.p1 .chartbox{padding:0;border:0;background:none}
+.rcard{background:#fff;border:1px solid var(--line);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:12px;flex:1;justify-content:center}
+.rcard .rlab{font-size:20px}
+.rcard.ok{border:2px solid #4f8a5b} .rcard.miss{border:2px solid var(--sig)}
+.rverd{font-weight:800;font-size:19px;line-height:1.35}.rverd.ok{color:#3c7a49}.rverd.miss{color:var(--sig)}
+#res1{font-size:16px;line-height:1.55}
+.rcard .primary{width:100%;padding:12px 0;font-size:17px}
+.p1 .prep{border-left:3px solid var(--sig)}
+@media (max-width:900px){.p1{grid-template-columns:minmax(0,1fr)}}
+.p1 .heroL{display:grid;grid-template-columns:max-content minmax(180px,330px);column-gap:36px;align-items:end;justify-content:space-between}
+.p1 .heroL #d{grid-column:1/-1}
+.p1 h1{white-space:nowrap;font-size:clamp(28px,3.6vw,46px);line-height:1.1;letter-spacing:-.02em}
+.p1 .scale4{margin-bottom:4px}
 </style>
 
 <div class="wrap">
@@ -186,13 +204,29 @@ footer details summary{font-size:14px}
   <span class="small muted keys">← → 화면 넘기기 · 1 맞힌 날 · 2 조건 · 3 놓친 날 · 4 실시간 · R 결과</span>
 </nav>
 
-<section class="hero" data-pg="1">
+<section class="p1" data-pg="1">
+  <div class="p1L">
   <div class="heroL">
     <div class="muted" id="d"></div>
     <h1>출력제어 확률 <span id="prob"></span></h1>
     <div class="scale4" id="lv"></div>
   </div>
-  <div class="prep"><b class="small">대비</b><ul id="todo"></ul></div>
+    <div class="chartbox">
+      <div class="chead"><h2>지난 2주의 한낮 전력수요와 실제 출력제어</h2><span class="small muted">선 왼쪽은 실제, 오른쪽은 예보</span></div>
+      <div class="chart" id="ch"></div>
+      <div class="small muted" id="chcap"></div>
+    </div>
+  </div>
+  <aside class="p1R">
+    <div class="rcard" id="rcard">
+      <b class="rlab">실제로는?</b>
+      <div class="rverd" id="verd" hidden></div>
+      <div id="res1" hidden></div>
+      <div class="small muted" id="rhint">예보를 먼저 보고, 눌러서 실제 결과와 맞춰 봅니다.</div>
+      <button class="primary" id="reveal1">실제 결과 보기</button>
+    </div>
+    <div class="prep"><b class="small">대비</b><ul id="todo"></ul></div>
+  </aside>
 </section>
 
 <section class="wif" id="wif" data-pg="2" hidden>
@@ -201,12 +235,6 @@ footer details summary{font-size:14px}
     <div class="tg" id="wiftg"></div>
   </div>
   <div class="out"><span class="small muted" id="wifcap"></span><span class="big" id="wifp"></span><span class="small muted" id="wifbase"></span></div>
-</section>
-
-<section class="chartbox" data-pg="1">
-  <div class="chead"><h2>지난 2주의 한낮 전력수요와 실제 출력제어</h2><span class="small muted">선 왼쪽은 실제, 오른쪽은 예보</span><div class="act1"><div id="res1" hidden></div><button class="primary" id="reveal1">실제 결과 보기</button></div></div>
-  <div class="chart" id="ch"></div>
-  <div class="small muted" id="chcap"></div>
 </section>
 
 <div class="grid">
@@ -276,13 +304,13 @@ function chart(){
   const vals=days.map(mid),ok=vals.filter(v=>v!==null);
   if(ok.length<5){$("ch").innerHTML='<span class="muted small">이 날짜 앞 2주의 전력수요 자료가 없습니다.</span>';$("chcap").textContent="";return}
   const lo=Math.floor(Math.min(...ok)/5)*5,hi=Math.max(lo+10,Math.ceil(Math.max(...ok)/5)*5),avg=ok.reduce((a,b)=>a+b,0)/ok.length;
-  const W=1200,H=446,L=112,TW=212,R=8,cw=(W-L-TW-R)/14,top=84,bot=298,sy=354,X=i=>L+cw*i+cw/2,Y=v=>top+(bot-top)*(hi-v)/(hi-lo),TX=L+14*cw,TC=TX+TW/2;
+  const W=1000,H=530,L=104,TW=184,R=8,cw=(W-L-TW-R)/14,top=84,bot=384,sy=440,X=i=>L+cw*i+cw/2,Y=v=>top+(bot-top)*(hi-v)/(hi-lo),TX=L+14*cw,TC=TX+TW/2;
   const off=k=>{const d=new Date(k+"T00:00:00").getDay();return d===0||d===6||!!(ACT[k]&&ACT[k][2])||!!(byDate[k]&&byDate[k].holiday)};
   const md=k=>(+k.slice(5,7))+"/"+(+k.slice(8)),tx=(x,y,s,o)=>'<text x="'+x+'" y="'+y+'" '+(o||'')+'>'+s+'</text>';
   let s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="지난 2주의 한낮 전력수요와 실제 출력제어, 그리고 내일 예보">';
   days.forEach((k,i)=>{if(off(k))s+='<rect x="'+(L+cw*i)+'" y="20" width="'+cw+'" height="'+(H-44)+'" fill="var(--muted)" opacity=".12"/>'});
   s+='<rect x="'+TX+'" y="20" width="'+TW+'" height="'+(H-44)+'" fill="'+LVB[r.level]+'" opacity=".6"/>';
-  s+=tx(L-8,48,"날짜",'text-anchor="end"')+tx(L-8,top+4,hi.toFixed(1),'text-anchor="end"')+tx(L-8,bot+4,lo.toFixed(1),'text-anchor="end"')+tx(L-8,(top+bot)/2+4,"한낮 수요 (GW)",'text-anchor="end" class="lab" style="fill:var(--ink)"')+tx(L-8,sy+25,"출력제어",'text-anchor="end" class="lab" style="fill:var(--ink)"');
+  s+=tx(L-8,48,"날짜",'text-anchor="end"')+tx(L-8,top+4,hi.toFixed(1),'text-anchor="end"')+tx(L-8,bot+4,lo.toFixed(1),'text-anchor="end"')+tx(L-8,(top+bot)/2+4,"수요 GW",'text-anchor="end" class="lab" style="fill:var(--ink)"')+tx(L-8,sy+25,"출력제어(시)",'text-anchor="end" class="lab" style="fill:var(--ink)"');
   s+='<line class="ax" x1="'+L+'" x2="'+TX+'" y1="'+top+'" y2="'+top+'"/><line class="ax" x1="'+L+'" x2="'+TX+'" y1="'+bot+'" y2="'+bot+'"/>';
   const pts=vals.map((v,i)=>v===null?null:[X(i),Y(v)]).filter(Boolean);
   s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+(sy-10)+'" y2="'+(sy-10)+'" stroke="var(--ink)"/>';
@@ -291,7 +319,7 @@ function chart(){
   days.forEach((k,i)=>{const a=ACT[k],x=X(i),o=off(k),c=a&&a[0]===1,un=!a||(a[3]&&!c),last=i===13;
     s+=tx(x,44,(i===0||k.slice(8)==="01")?md(k):+k.slice(8),'text-anchor="middle"'+(o?' style="fill:var(--vh)"':''))+tx(x,62,DOWS[new Date(k+"T00:00:00").getDay()]+(last?" · 오늘":""),'text-anchor="middle"'+(o?' class="lab" style="fill:var(--vh)"':''));
     if(vals[i]!==null){const y=Y(vals[i]);s+=c?'<circle cx="'+x+'" cy="'+y+'" r="7" fill="var(--vh)" stroke="var(--panel)" stroke-width="2"/>'+tx(x,y+23,vals[i].toFixed(1),'text-anchor="middle" class="lab" style="fill:var(--vh)"'):'<circle cx="'+x+'" cy="'+y+'" r="3.5" fill="var(--panel)" stroke="var(--muted)" stroke-width="1.5"/>'}
-    if(c){nc++;if(o)noff++;s+='<rect x="'+(x-cw/2+4)+'" y="'+sy+'" width="'+(cw-8)+'" height="38" fill="var(--vh)"/>'+tx(x,sy+25,a[1]||"있음",'text-anchor="middle" class="lab" style="fill:#fff;font-size:14.5px"')}
+    if(c){nc++;if(o)noff++;s+='<rect x="'+(x-cw/2+4)+'" y="'+sy+'" width="'+(cw-8)+'" height="38" fill="var(--vh)"/>'+tx(x,sy+25,(a[1]||"있음").replace(/시$/,""),'text-anchor="middle" class="lab" style="fill:#fff;font-size:14.5px"')}
     else{if(un)nu++;s+=tx(x,sy+24,un?"미확인":"없음",'text-anchor="middle"')}});
   s+='<line x1="'+TX+'" x2="'+TX+'" y1="20" y2="'+(H-24)+'" stroke="var(--ink)" stroke-width="2" stroke-dasharray="6 4"/>'+tx(TX-8,H-8,"여기까지 실제",'text-anchor="end"')+tx(TX+8,H-8,"여기부터 예보",'class="lab" style="fill:'+LVT[r.level]+'"');
   s+=tx(TC,44,md(sel),'text-anchor="middle" style="fill:'+LVT[r.level]+';font-size:15px"')+tx(TC,62,DOWS[new Date(sel+"T00:00:00").getDay()]+" · 내일"+(r.holiday?" ("+r.holiday+")":""),'text-anchor="middle" class="lab" style="fill:'+LVT[r.level]+';font-size:15px"');
@@ -299,7 +327,7 @@ function chart(){
   s+=tx(TC,138,num,'text-anchor="middle" style="fill:'+LVT[r.level]+';font-size:58px;font-weight:700"')+tx(TC,166,sub,'text-anchor="middle" style="fill:'+LVT[r.level]+';font-size:18px;font-weight:700"');
   s+='<line x1="'+(TX+24)+'" x2="'+(TX+TW-24)+'" y1="184" y2="184" stroke="'+LVT[r.level]+'" opacity=".4"/>';
   const why=parse(r.up).slice(0,3).map(x=>x[0].split(" (")[0]);
-  (why.length?why:["뚜렷한 원인 없음"]).forEach((w,i)=>s+=tx(TC,208+i*22,w,'text-anchor="middle" style="fill:var(--ink);font-size:13px"'));
+  (why.length?why:["뚜렷한 원인 없음"]).forEach((w,i)=>s+=tx(TC,212+i*26,w,'text-anchor="middle" style="fill:var(--ink);font-size:16px"'));
   if(reveal&&r.period!=="live"){const pv=r.label&&r.label.includes("잠정")&&!r.y;
     s+=r.y?'<rect x="'+(TX+12)+'" y="'+sy+'" width="'+(TW-24)+'" height="38" fill="var(--vh)"/>'+tx(TC,sy+24,"실제 있음"+(r.board_hours?" · "+r.board_hours:""),'text-anchor="middle" class="lab" style="fill:#fff;font-size:13px"'):'<rect x="'+(TX+12)+'" y="'+sy+'" width="'+(TW-24)+'" height="38" fill="var(--panel)" stroke="var(--muted)"/>'+tx(TC,sy+24,pv?"실적 미확인":"실제 없음",'text-anchor="middle" class="lab" style="fill:var(--ink);font-size:13px"')}
   else s+='<rect x="'+(TX+12)+'" y="'+sy+'" width="'+(TW-24)+'" height="38" fill="none" stroke="'+LVT[r.level]+'" stroke-width="2" stroke-dasharray="5 3"/>'+tx(TC,sy+24,"위험 "+r.level,'text-anchor="middle" class="lab" style="fill:'+LVT[r.level]+';font-size:13px"');
@@ -349,7 +377,10 @@ function cal(){
 }
 function rows(el,list,neg){const mx=Math.max(0.05,...list.map(x=>Math.abs(x[1])));
   el.innerHTML=list.map(([t,v],i)=>{const k=t.indexOf(" (");const h=k>0?t.slice(0,k):t,d=k>0?t.slice(k+2).replace(/\)$/,""):"";return '<span class="rkc"><i class="rk'+(neg?" neg":"")+'">'+(i+1)+'</i></span><span class="rt"><b>'+h+'</b>'+(d?'<small>'+d+'</small>':'')+'</span><span class="bw"><span class="b'+(neg?" neg":"")+'" style="width:'+(100*Math.abs(v)/mx).toFixed(0)+'%"></span></span><span class="num">'+(v>0?"+":"")+v.toFixed(2)+"</span>"}).join("")||'<span class="muted small">뚜렷한 원인 없음</span>'}
-function show(){show0();const a=$("reveal"),b=$("res");$("reveal1").hidden=a.hidden;$("res1").hidden=b.hidden;$("res1").innerHTML=b.innerHTML;if(typeof fit==="function")requestAnimationFrame(fit)}
+function show(){show0();const a=$("reveal"),b=$("res");$("reveal1").hidden=a.hidden;$("rhint").hidden=a.hidden;$("res1").hidden=b.hidden;$("res1").innerHTML=b.innerHTML;
+  {const r=byDate[sel],v=$("verd"),c=$("rcard");let t="",k="";if(r&&!b.hidden&&r.period!=="live"&&!(r.label||"").includes("잠정")){const al=r.level==="높음"||r.level==="매우 높음";
+   if(r.y&&al){t="적중 · 미리 알린 출력제어";k="ok"}else if(!r.y&&!al){t="적중 · 경보 없었고 실제로도 없음";k="ok"}else if(r.y){t="놓친 날 · 경보 없이 출력제어";k="miss"}else{t="헛경보 · 경보했지만 없음";k="miss"}}
+   v.textContent=t;v.hidden=!t;v.className="rverd "+k;c.className="rcard"+(k?" "+k:"")}if(typeof fit==="function")requestAnimationFrame(fit)}
 function show0(){
   const r=byDate[sel];if(!r)return;const dt=new Date(sel+"T00:00:00");
   $("d").textContent="내일, "+(+sel.slice(0,4))+"년 "+(+sel.slice(5,7))+"월 "+(+sel.slice(8))+"일 "+r.dow+"요일"+(r.holiday?" · "+r.holiday:"");
