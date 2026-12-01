@@ -23,7 +23,7 @@ W, H, FPS = 1920, 1080, 25
 PAGE_H, BAND = 960, 120                    # 위 56(장면 표시) + 화면 1808×904 + 자막 띠 120
 TOP, PW, PH = 56, 1808, 904
 STEPS = ["① 맞힌 날", "② 조건 바꿔 보기", "③ 놓친 날", "④ 실시간 예보"]
-VW, VH, DSF = 1280, 640, 1.5               # 브라우저 1280×640 을 1.5배로 캡처 → 1920×960
+VW, VH, DSF = 1366, 683, 1920 / 1366        # 발표장 노트북 화면 비율(1366 너비)로 열어 1920×960 으로 캡처
 INK, PAPER, SIG = (21, 22, 26), (246, 244, 239), (228, 87, 46)
 GO = "([d,y,m])=>{sel=d;cur=new Date(y,m-1,1);reveal=false;cal();show()}"
 CPS = 6.3
@@ -176,23 +176,24 @@ def main():
         film.hold(card([("출력제어 예보 AI", 96, "Black", 28), ("재생에너지가 멈출 날을, 전날 알려 드립니다", 44, "Medium", 60),
                         ("시연 백업 영상 · 플랜티즈 (AI26-014)", 34, "Bold", 0)]), 3.0, fade_in=False)
 
-        # ── 1. 맞힌 날: 2025-11-02
-        C1 = "① 맞힌 날"
-        go("2025-11-02"); view()
-        scene(C1, "중개사업자가 전날 17시에 받는 화면 — 2025년 11월 2일(일): 출력제어 확률 70% 이상, ‘매우 높음’", [rect(".hero")])
-        scene(C1, "대비: 정비·점검은 이날 한낮에, ESS는 오전까지 비워 두기 — 위험도에 따라 정해 둔 안내", [rect(".prep")])
-        view(".chartbox", "start", -10)
-        scene(C1, "지난 2주 실제 기록: 출력제어(빨간 점·블록) 5일 중 4일이 쉬는 날(회색 띠)이었습니다", [rect("#ch")])
-        view("#up", "center")
-        scene(C1, "확률을 올린 원인: 쉬는 날(일요일), 최근 출력제어, 낮은 전력수요", [rect("#up")])
-        view("#reveal", "center")
-        click(C1, "‘실제 결과 보기’를 누르면", "#reveal", lambda: pg.click("#reveal"))
-        view(".chartbox", "start", -10)
-        scene(C1, "실제로 10~17시 출력제어가 있었습니다. 전력거래소 전망 공지가 없던 날입니다", [rect("#ch", frac=0.80)])
+        def page(n): pg.evaluate(f"go({n})"); pg.wait_for_timeout(250)
+        def tab(ch, text, n, secs=1.1): click(ch, text, f'.pages button[data-p="{n}"]', lambda: page(n), secs=secs)
 
-        # ── 2. 조건 바꿔 보기
+        # ── 1. 맞힌 날: 2025-11-02 (화면 ①)
+        C1 = "① 맞힌 날"
+        go("2025-11-02"); page(1)
+        scene(C1, "중개사업자가 전날 17시에 받는 화면 — 2025년 11월 2일(일): 출력제어 확률 70% 이상, ‘매우 높음’", [rect(".hero .heroL")])
+        scene(C1, "대비: 정비·점검은 이날 한낮에, ESS는 오전까지 비워 두기 — 위험도에 따라 정해 둔 안내", [rect(".prep")])
+        scene(C1, "지난 2주 실제 기록: 출력제어(빨간 점·블록) 5일 중 4일이 쉬는 날(회색 띠)이었습니다", [rect("#ch")])
+        tab(C1, "‘② 왜 그렇게 봤나’로 넘기면", 2)
+        scene(C1, "확률을 올린 원인: 쉬는 날(일요일), 최근 출력제어, 낮은 전력수요", [rect("#up")])
+        tab(C1, "다시 ‘① 내일 예보’에서", 1, secs=0.9)
+        click(C1, "‘실제 결과 보기’를 누르면", "#reveal1", lambda: pg.click("#reveal1"))
+        scene(C1, "실제로 10~17시 출력제어가 있었습니다. 전력거래소 전망 공지가 없던 날입니다", [rect("#ch", frac=0.80), rect("#res1")])
+
+        # ── 2. 조건 바꿔 보기 (화면 ②)
         C2 = "② 조건 바꿔 보기"
-        view("#wif", "start", -150)
+        tab(C2, "‘② 왜 그렇게 봤나 · 조건 바꿔 보기’", 2)
         scene(C2, "같은 날, 같은 모델에 조건만 바꿔 다시 계산해 봅니다", [rect("#wif")], secs=3.5)
         click(C2, "흐리고 비가 온다면?", '#wiftg button[data-i="1"]', lambda: pg.click('#wiftg button[data-i="1"]'), secs=1.4)
         scene(C2, "비가 와도 약 50%, 여전히 ‘매우 높음’ — 쉬는 날이라 전기가 남기 쉽습니다", [rect("#wif")])
@@ -200,21 +201,18 @@ def main():
         click(C2, "비는 끄고, 평일이었다면?", '#wiftg button[data-i="0"]', lambda: pg.click('#wiftg button[data-i="0"]'), secs=1.2)
         scene(C2, "평일이었다면 약 20%, ‘주의’로 떨어집니다 — 모델은 쉬는 날을 가장 크게 봅니다", [rect("#wif")])
 
-        # ── 3. 놓친 날: 2025-09-20
+        # ── 3. 놓친 날: 2025-09-20 (화면 ①)
         C3 = "③ 놓친 날"
-        go("2025-09-20"); view()
-        scene(C3, "틀린 날도 그대로 보여 줍니다. 2025년 9월 20일(토)은 약 10%, ‘주의’로 봤는데", [rect(".hero")])
-        view("#reveal", "center")
-        click(C3, "‘실제 결과 보기’", "#reveal", lambda: pg.click("#reveal"), secs=1.2)
-        view(".chartbox", "start", -10)
-        scene(C3, "실제로는 10~17시 출력제어. 게시판 사유는 전력망 제약 — 공개되지 않는 송전망 사정은 모델이 알 수 없습니다", [rect("#ch", frac=0.80)])
+        go("2025-09-20"); page(1)
+        scene(C3, "틀린 날도 그대로 보여 줍니다. 2025년 9월 20일(토)은 약 10%, ‘주의’로 봤는데", [rect(".hero .heroL")])
+        click(C3, "‘실제 결과 보기’", "#reveal1", lambda: pg.click("#reveal1"), secs=1.2)
+        scene(C3, "실제로는 10~17시 출력제어. 게시판 사유는 전력망 제약 — 공개되지 않는 송전망 사정은 모델이 알 수 없습니다", [rect("#ch", frac=0.80), rect("#res1")])
 
-        # ── 4. 실시간 예보
+        # ── 4. 실시간 예보 (화면 ③에서 고르고 ①로)
         C4 = "④ 실시간 예보"
-        view("#go25", "start", -20)
-        click(C4, "‘내일 예보 (실시간)’", "#golive", lambda: pg.click("#golive"), secs=1.2)
-        view()
-        scene(C4, "11월 19일부터 매일 17시 20분, 노트북이 기상청 17시 예보와 전력수요를 받아 다음 날을 자동 예보합니다 — 12월 1일(화)은 ‘낮음’", [rect(".hero")], secs=8)
+        tab(C4, "‘③ 날짜 고르기’에서", 3, secs=1.0)
+        click(C4, "‘내일 예보 (실시간)’", "#golive", lambda: (pg.click("#golive"), page(1)), secs=1.2)
+        scene(C4, "11월 19일부터 매일 17시 20분, 노트북이 기상청 17시 예보와 전력수요를 받아 다음 날을 자동 예보합니다 — 12월 1일(화)은 ‘낮음’", [rect(".hero .heroL")], secs=8)
         b.close()
     (ROOT / "demo" / "_f.png").unlink(missing_ok=True)
 
