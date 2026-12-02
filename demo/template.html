@@ -461,7 +461,7 @@ function show0(){
   $("reveal").hidden=reveal||r.period==="live";$("res").hidden=!(reveal||r.period==="live");
   if(r.period==="live"){$("res").innerHTML='<span class="muted">아직 일어나지 않은 날입니다. 다음 날 전력거래소 게시판 실적으로 확인합니다.</span>';return}
   const src=r.label==="공식"?"전력거래소 공식 실적":"전력거래소 게시판 실적";
-  $("res").innerHTML=(r.y?'<span class="yes">실제로 출력제어가 있었습니다</span>'+(r.board_hours?' · '+r.board_hours:'')+(r.board_reason?' · 게시판 사유: '+r.board_reason+' 제약':''):(r.label.includes("잠정")?'<span class="no">게시판에 출력제어 실적 글이 아직 없습니다</span>':'<span class="no">실제로 출력제어가 없었습니다</span>'))+'<div class="small muted">정답 출처: '+src+(r.label.includes("잠정")?' (10/7 이후 실적 글 미공개, 잠정)':'')+'</div>';
+  $("res").innerHTML=(r.y?'<span class="yes">실제로 출력제어가 있었습니다</span>'+(r.board_hours?' · '+r.board_hours:'')+(r.board_reason?' · 게시판 사유: '+r.board_reason+' 제약':''):(r.label.includes("잠정")?'<span class="no">게시판에 출력제어 실적 글이 아직 없습니다</span>':'<span class="no">실제로 출력제어가 없었습니다</span>'))+'<div class="small muted">정답 출처: '+src+(r.label.includes("잠정")?(r.label.includes("미확인")?' (11/8 이후 실적 글 미공개, 미확인)':' (10/7 이후 실적 글 미공개, 잠정)'):'')+'</div>';
 }
 $("prev").onclick=()=>{cur=new Date(cur.getFullYear(),cur.getMonth()-1,1);cal()};
 $("next").onclick=()=>{cur=new Date(cur.getFullYear(),cur.getMonth()+1,1);cal()};
