@@ -368,7 +368,7 @@ function chart(){
   s+='<path d="M'+pts.map(p=>p[0].toFixed(1)+" "+p[1].toFixed(1)).join(" L")+'" fill="none" stroke="var(--muted)" stroke-width="2" stroke-linejoin="round"/>';
   let nc=0,noff=0,nu=0;
   days.forEach((k,i)=>{const a=ACT[k],x=X(i),o=off(k),c=a&&a[0]===1,un=!a||(a[3]&&!c),last=i===13;
-    s+=tx(x,44,(i===0||k.slice(8)==="01")?md(k):+k.slice(8),'text-anchor="middle"'+(o?' style="fill:var(--vh)"':''))+tx(x,62,DOWS[new Date(k+"T00:00:00").getDay()]+(last?" · 오늘":""),'text-anchor="middle"'+(o?' class="lab" style="fill:var(--vh)"':''));
+    s+=tx(x,44,(i===0||k.slice(8)==="01")?md(k):+k.slice(8),'text-anchor="middle"'+(o?' style="fill:var(--vh)"':''))+tx(x,62,DOWS[new Date(k+"T00:00:00").getDay()],'text-anchor="middle"'+(o?' class="lab" style="fill:var(--vh)"':''))+(last?tx(x,79,"오늘",'text-anchor="middle" class="lab" style="fill:var(--vh)"'):"");
     if(vals[i]!==null){const y=Y(vals[i]);s+=c?'<circle cx="'+x+'" cy="'+y+'" r="7" fill="var(--vh)" stroke="var(--panel)" stroke-width="2"/>'+tx(x,y+23,vals[i].toFixed(1),'text-anchor="middle" class="lab" style="fill:var(--vh)"'):'<circle cx="'+x+'" cy="'+y+'" r="3.5" fill="var(--panel)" stroke="var(--muted)" stroke-width="1.5"/>'}
     if(c){nc++;if(o)noff++;s+='<rect x="'+(x-cw/2+4)+'" y="'+sy+'" width="'+(cw-8)+'" height="38" fill="var(--vh)"/>'+tx(x,sy+25,(a[1]||"있음").replace(/시$/,""),'text-anchor="middle" class="lab" style="fill:#fff;font-size:14.5px"')}
     else{if(un)nu++;s+=tx(x,sy+24,un?(byDate[k]&&byDate[k].period==="live"?"대기":"미확인"):"없음",'text-anchor="middle"')}});
