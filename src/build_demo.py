@@ -109,5 +109,16 @@ if kf:
 tpl = tpl.replace("__PENDING__", json.dumps(pend))
 html = tpl.replace("__DATA__", json.dumps(rows, ensure_ascii=False, separators=(",", ":")))
 head = '<!doctype html>\n<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n'
-(ROOT / "demo" / "index.html").write_text(head + html.replace("<style>", "</head><body>\n<style>", 1) + "\n</body></html>\n", encoding="utf-8")
+# Windows에서 가끔 파일이 잠겨 쓰기가 실패한다(OSError 22) → 임시 파일에 쓴 뒤 바꿔치기, 몇 번 다시 시도
+import os, time
+_dst = ROOT / "demo" / "index.html"
+_tmp = ROOT / "demo" / "index.tmp.html"
+_tmp.write_text(head + html.replace("<style>", "</head><body>\n<style>", 1) + "\n</body></html>\n", encoding="utf-8")
+for _i in range(10):
+    try:
+        os.replace(_tmp, _dst); break
+    except OSError:
+        time.sleep(1.5)
+else:
+    raise SystemExit("demo/index.html 을 쓰지 못했습니다 (파일이 열려 있는지 확인)")
 print("demo/index.html", len(rows), "일 (2025년", len(d25), "일, 2026년", len(d26), "일, 실시간", len(parts) - 2 and len(parts[2]), "일)")

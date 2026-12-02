@@ -12,3 +12,4 @@ data/live/
 secrets_kma_key.txt
 outputs/live_log.txt
 outputs/live_days.csv
+demo/index.tmp.html
