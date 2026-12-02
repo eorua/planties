@@ -20,8 +20,15 @@ d26 = pd.read_csv(OUT / "demo_days_2026.csv").drop(columns="label_source").assig
 parts = [d25, d26]
 # 실시간 예보 기록: live_record.csv = 저장소에 올린 기록(팀 노트북에서 매일 낸 예보를 옮겨 둔 것),
 # live_days.csv = 이 컴퓨터에서 src/forecast_tomorrow.py 가 쌓는 기록(깃에 안 올림). 같은 날짜는 이 컴퓨터 것을 쓴다
-# backfill_nov.csv = 11/1~11/19 사후 재현 (src/backfill_nov.py, 실시간 수집 시작 전 기간). 실제 기록이 있으면 그쪽이 이긴다
-live = [pd.read_csv(OUT / f, dtype=str) for f in ("backfill_nov.csv", "live_record.csv", "live_days.csv") if (OUT / f).exists()]
+# backfill_nov.csv = 11/1~11/19 사후 재현 (src/backfill_nov.py, 실시간 수집 시작 전 기간). 성적 숫자에는 넣지 않는다
+bf = OUT / "backfill_nov.csv"
+if bf.exists():   # 지난날처럼 결과 공개·채점 가능 (2026 기간 화면), 실적 글 이후는 "잠정"으로 미확인 표시
+    b = pd.read_csv(bf, dtype=str).fillna("")
+    b.loc[b.y == "", "label"] = "잠정(실적 미확인)"
+    b["y"] = pd.to_numeric(b.y, errors="coerce")   # 문자열 "0"이 화면에서 참으로 읽히지 않게
+    b["kpx_notice"] = b.kpx_notice.astype(int)
+    parts.append(b.assign(period="2026"))
+live = [pd.read_csv(OUT / f, dtype=str) for f in ("live_record.csv", "live_days.csv") if (OUT / f).exists()]
 if live:
     parts.append(pd.concat(live).drop_duplicates("date", keep="last").assign(period="live"))
 d = pd.concat(parts).fillna("")
@@ -129,4 +136,4 @@ for _i in range(10):
         time.sleep(1.5)
 else:
     raise SystemExit("demo/index.html 을 쓰지 못했습니다 (파일이 열려 있는지 확인)")
-print("demo/index.html", len(rows), "일 (2025년", len(d25), "일, 2026년", len(d26), "일, 실시간", len(parts) - 2 and len(parts[2]), "일)")
+print("demo/index.html", len(rows), "일 (2025년", len(d25), "일, 2026년", len(d26), "일, 사후 재현+실시간", sum(len(x) for x in parts[2:]), "일)")

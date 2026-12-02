@@ -455,8 +455,8 @@ function show0(){
   rows($("up"),parse(r.up),false);const dn=parse(r.down);$("downbox").hidden=!dn.length;rows($("down"),dn,true);
   const tr=parse(r.trend)[0];$("trend").textContent=tr?tr[0]+" — 해마다 늘어나는 추세라 그날의 원인과 따로 표시 ("+(tr[1]>0?"+":"")+tr[1].toFixed(2)+")":"";$("trendbox").hidden=!tr;
   $("todo").innerHTML=TODO[r.level].map(x=>"<li>"+x+"</li>").join("");
-  $("mnote").hidden=r.period==="2025";$("mnote").textContent=r.period==="live"?"실시간 예보: "+r.issued+" 기준 기상청 예보와 전력수요로 계산했습니다. 최근 출력제어: "+(r.known||"")+" · 내일 전망 공지 "+(r.kpx_notice==1||r.kpx_notice==="1"?"있음":"없음")+" (학습 자료 ~"+r.train_until+").":"2026년 독립 시험 모델: 태양광·원전 입력 없이(2026년 미공개) 예측했습니다.";
-  if(r.period==="live")$("when").textContent=r.issued+(String(r.issued).includes("계산")?"":" 발표");
+  $("mnote").hidden=r.period==="2025";$("mnote").textContent=r.period==="live"?"실시간 예보: "+r.issued+" 기준 기상청 예보와 전력수요로 계산했습니다. 최근 출력제어: "+(r.known||"")+" · 내일 전망 공지 "+(r.kpx_notice==1||r.kpx_notice==="1"?"있음":"없음")+" (학습 자료 ~"+r.train_until+").":String(r.issued||"").includes("사후 재현")?"사후 재현: 실시간 자동 예보(11/20~)를 시작하기 전 기간이라, 기상청 과거 예보(전날 17시 발표분)로 같은 계산을 다시 했습니다 (2026-12-03 계산, 학습 자료 ~"+r.train_until+").":"2026년 독립 시험 모델: 태양광·원전 입력 없이(2026년 미공개) 예측했습니다.";
+  if(r.period==="live"||String(r.issued||"").includes("사후 재현"))$("when").textContent=r.issued+(String(r.issued).includes("계산")?"":" 발표");
   $("kpx").textContent=r.kpx_notice?"전력거래소 출력제어 전망 공지 있었음":"전력거래소 출력제어 전망 공지 없었음";$("kpxbox").hidden=r.period==="live";
   $("reveal").hidden=reveal||r.period==="live";$("res").hidden=!(reveal||r.period==="live");
   if(r.period==="live"){$("res").innerHTML='<span class="muted">아직 일어나지 않은 날입니다. 다음 날 전력거래소 게시판 실적으로 확인합니다.</span>';return}
