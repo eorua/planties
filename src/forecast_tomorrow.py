@@ -271,9 +271,11 @@ def main():
     ap.add_argument("--curtailed", default="", help="사용자가 아는 최근 출력제어일 (쉼표로, YYYY-MM-DD). 게시판에 아직 안 올라온 날")
     ap.add_argument("--notice", choices=["0", "1"], help="내일 전력거래소 전망 공지가 있는지 직접 지정 (없으면 게시판에서 읽음)")
     ap.add_argument("--replay", metavar="YYYY-MM-DD", help="그날(또는 last = 가장 최근) 17:20에 받아 data/live/ 에 저장한 원본(기상청·EPSIS·게시판)으로 다음 날 예보를 인터넷 없이 다시 계산 (시연용)")
+    ap.add_argument("--save", action="store_true", help="--replay 결과를 outputs/live_days.csv 에 기록 (발표 현장에서 처음 계산할 때)")
+    ap.add_argument("--fetch-only", action="store_true", help="원본 자료(기상청·EPSIS·게시판)만 받아 data/live/ 에 저장하고 예보는 계산하지 않음")
     args = ap.parse_args()
     if args.replay:
-        return replay(args.replay)
+        return replay(args.replay, save=args.save)
     table = pd.read_csv(ROOT / "data" / "features" / "daily_features.csv", usecols=["date", "y", "kpx_notice"])
 
     if args.offline:
@@ -305,6 +307,9 @@ def main():
         print(f"전력수요: EPSIS {days[0]} ~ {days[-1]}")
         load = fetch_epsis(days)
         posts = fetch_board()
+        if args.fetch_only:
+            print(f"원본 자료만 저장했습니다 → data/live/ ({today} 17시 발표분). 예보 계산: python src/forecast_tomorrow.py --replay {now.strftime('%Y-%m-%d')} --save")
+            return None
         pos = set(table.date[table.y == 1]) | {d for k, d in (posts or []) if k == "실적"} | {d for d in args.curtailed.split(",") if d}
         pos = {d for d in pos if d < target}
         nt = int(args.notice) if args.notice else int(any(k == "전망" and d == target for k, d in (posts or [])))
@@ -335,7 +340,7 @@ def main():
     return res, row
 
 
-def replay(day):
+def replay(day, save=False):
     """시연용: 그날 17:20 자동 실행 때 저장한 원본만으로 같은 계산을 다시 한다 (인터넷 불필요). 기록된 값과 같은지 대조한다."""
     import time as _t
     t0 = _t.time()
@@ -364,6 +369,17 @@ def replay(day):
     print(f"\n  ▶ {target} ({res['dow']}) 출력제어 확률 {pct} · 위험도 {res['level']}")
     print(f"    올린 원인: {name(res['up'])}")
     print(f"    낮춘 원인: {name(res['down'])}")
+    if save:   # 발표 현장: 어제 받아 둔 원본으로 오늘 예보를 처음 계산해 기록
+        last = max(pos) if pos else "없음"
+        res["known"] = f"특징 표(~{table.date.max()}) + 게시판 실적 글, 마지막 출력제어 {last}"
+        res["issued"] = datetime.now(KST).strftime("%Y-%m-%d %H:%M") + f" 현장 계산 (기상청 {day[5:]} 17시 발표분)"
+        path = OUT / "live_days.csv"
+        old = pd.read_csv(path, dtype=str).fillna("") if path.exists() else pd.DataFrame()
+        new = pd.concat([old[old.date != target] if len(old) else old, pd.DataFrame([res])]).sort_values("date")
+        new.to_csv(path, index=False, encoding="utf-8-sig")
+        print(f"  → outputs/live_days.csv 에 {target} 예보 기록")
+        print(f"  계산 시간 {_t.time() - t0:.1f}초")
+        return res, row
     rec = pd.read_csv(OUT / "live_days.csv", dtype=str).set_index("date") if (OUT / "live_days.csv").exists() else None
     if rec is not None and target in rec.index:
         same = abs(float(rec.loc[target, "p"]) - res["p"]) < 1e-3

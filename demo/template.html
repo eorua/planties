@@ -217,6 +217,10 @@ body[data-page="3"] .stairs{font-size:17px}
 .chart .bandlab{font-size:14px;font-weight:700;paint-order:stroke;stroke:var(--bg);stroke-width:5px;stroke-linejoin:round}
 .blg{display:flex;gap:16px;flex-wrap:wrap;font-size:13.5px;color:var(--muted)} .blg span{display:inline-flex;align-items:center;gap:6px} .blg b{color:var(--ink)} .blg i{display:inline-block;width:14px;height:14px;border-radius:3px;background:var(--sig)}
 .chead{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
+.runbox{display:flex;flex-direction:column;gap:6px;margin-bottom:12px;padding-bottom:12px;border-bottom:1px solid var(--line)}
+.runbox .primary{width:100%;padding:11px 0;font-size:16px;background:var(--sig);border-color:var(--sig)}
+.runbox .primary:disabled{opacity:.7}
+.lrow.fresh{animation:fr 1.6s ease 2}@keyframes fr{50%{background:#fbe3dc}}
 </style>
 
 <div class="wrap">
@@ -389,7 +393,8 @@ document.addEventListener("keydown",e=>{if(e.target.tagName==="INPUT"||e.ctrlKey
   else if(k==="r"&&byDate[sel]&&byDate[sel].period!=="live"){reveal=true;show();go(1)}
   else if(k==="0"){wbits="";whatif()}});
 
-const LIVE=D.filter(r=>r.period==="live");const lastLive=LIVE.length?LIVE[LIVE.length-1].date:null;
+const LIVE=D.filter(r=>r.period==="live");let lastLive=LIVE.length?LIVE[LIVE.length-1].date:null;
+let PENDING=__PENDING__;const TOPIC="planties-live-x7q2m9";
 const MIN=new Date(2025,6,1), MAX=lastLive?new Date(+lastLive.slice(0,4),+lastLive.slice(5,7)-1,1):new Date(2026,9,1);
 const $=id=>document.getElementById(id);
 const pad=n=>String(n).padStart(2,"0");
@@ -420,9 +425,11 @@ function show(){show0();const a=$("reveal"),b=$("res");$("reveal1").hidden=a.hid
    v.textContent=t;v.hidden=!t;v.className="rverd "+k;c.className="rcard"+(k?" "+k:"")}
   {const r=byDate[sel],L=$("llog"),live=!!(r&&r.period==="live");L.hidden=!live;c2(live);
    if(live){const P=x=>x<0.05?"5% 미만":x>=0.65?"70% 이상":"약 "+Math.round(x*10)*10+"%";
-    L.innerHTML='<div class="lh"><b>매일 17:20 자동 예보 기록</b><span class="small muted">'+LIVE.length+'일째 · 정답은 전력거래소 실적 글이 올라오면 확인</span></div>'+
+    const md2=d=>(+d.slice(5,7))+'/'+(+d.slice(8));
+    L.innerHTML=(PENDING.target?'<div class="runbox"><button class="primary" id="runbtn">'+md2(PENDING.target)+' 예보 지금 계산하기</button><div class="small muted" id="runst">어제('+md2(PENDING.day)+') 17시 기상청 예보로, 아직 계산하지 않은 '+md2(PENDING.target)+' 예보를 노트북이 계산합니다</div></div>':'')+'<div class="lh"><b>매일 17:20 자동 예보 기록</b><span class="small muted">'+LIVE.length+'일째 · 정답은 전력거래소 실적 글이 올라오면 확인</span></div>'+
      LIVE.slice(-10).reverse().map(x=>'<button class="lrow'+(x.date===sel?' on':'')+'" data-d="'+x.date+'"><span class="ld">'+(+x.date.slice(5,7))+'/'+(+x.date.slice(8))+' '+x.dow+'</span><i class="lc" style="background:'+LVC[x.level]+'"></i><span class="ll">'+x.level+'</span><span class="lp">'+P(x.prob)+'</span></button>').join("")+(LIVE.length>10?'<div class="small muted" style="padding:4px 8px">그 전 '+(LIVE.length-10)+'일은 ③ 달력의 "내일 예보"에서</div>':'');
-    L.querySelectorAll(".lrow").forEach(b=>b.onclick=()=>{jump(b.dataset.d);go(1)})}}if(typeof fit==="function")requestAnimationFrame(fit)}
+    L.querySelectorAll(".lrow").forEach(b=>b.onclick=()=>{jump(b.dataset.d);go(1)});
+    if($("runbtn"))$("runbtn").onclick=runLive;}}if(typeof fit==="function")requestAnimationFrame(fit)}
 function show0(){
   const r=byDate[sel];if(!r)return;const dt=new Date(sel+"T00:00:00");
   $("d").textContent="내일, "+(+sel.slice(0,4))+"년 "+(+sel.slice(5,7))+"월 "+(+sel.slice(8))+"일 "+r.dow+"요일"+(r.holiday?" · "+r.holiday:"");
@@ -436,7 +443,7 @@ function show0(){
   const tr=parse(r.trend)[0];$("trend").textContent=tr?tr[0]+" — 해마다 늘어나는 추세라 그날의 원인과 따로 표시 ("+(tr[1]>0?"+":"")+tr[1].toFixed(2)+")":"";$("trendbox").hidden=!tr;
   $("todo").innerHTML=TODO[r.level].map(x=>"<li>"+x+"</li>").join("");
   $("mnote").hidden=r.period==="2025";$("mnote").textContent=r.period==="live"?"실시간 예보: "+r.issued+" 기준 기상청 예보와 전력수요로 계산했습니다. 최근 출력제어: "+(r.known||"")+" · 내일 전망 공지 "+(r.kpx_notice==1||r.kpx_notice==="1"?"있음":"없음")+" (학습 자료 ~"+r.train_until+").":"2026년 독립 시험 모델: 태양광·원전 입력 없이(2026년 미공개) 예측했습니다.";
-  if(r.period==="live")$("when").textContent=r.issued+" 발표";
+  if(r.period==="live")$("when").textContent=r.issued+(String(r.issued).includes("계산")?"":" 발표");
   $("kpx").textContent=r.kpx_notice?"전력거래소 출력제어 전망 공지 있었음":"전력거래소 출력제어 전망 공지 없었음";$("kpxbox").hidden=r.period==="live";
   $("reveal").hidden=reveal||r.period==="live";$("res").hidden=!(reveal||r.period==="live");
   if(r.period==="live"){$("res").innerHTML='<span class="muted">아직 일어나지 않은 날입니다. 다음 날 전력거래소 게시판 실적으로 확인합니다.</span>';return}
@@ -468,4 +475,24 @@ document.addEventListener("keydown",e=>{if(e.target.tagName==="INPUT"||e.ctrlKey
   if(e.key==="ArrowRight"||e.key==="PageDown"){go(page+1);e.preventDefault()}else if(e.key==="ArrowLeft"||e.key==="PageUp"){go(page-1);e.preventDefault()}});
 if(lastLive){sel=lastLive;cur=new Date(+sel.slice(0,4),+sel.slice(5,7)-1,1)}
 cal();show();go(1);
+
+/* 발표 현장 계산: 버튼 → ntfy 알림 → 집에 켜 둔 노트북(src/live_trigger.py)이 어제 받아 둔 원본으로 계산 → 결과를 같은 채널로 돌려줌 */
+let runT0=0,runTimer=null,es=null;
+function runSt(t){const e=$("runst");if(e)e.textContent=t}
+function runLive(){
+  if(!PENDING.target)return; const b=$("runbtn"); if(b){b.disabled=true;b.textContent="계산 중…"}
+  runT0=Date.now(); clearInterval(runTimer);
+  runTimer=setInterval(()=>runSt("노트북이 계산하고 있습니다 · "+Math.round((Date.now()-runT0)/1000)+"초"),1000);
+  try{es&&es.close()}catch(e){}
+  es=new EventSource("https://ntfy.sh/"+TOPIC+"/sse");
+  es.onmessage=ev=>{let m;try{m=JSON.parse(ev.data).message||""}catch(e){return}
+    if(m.startsWith("result:")){let r;try{r=JSON.parse(m.slice(7))}catch(e){return}
+      ["p","prob","thr_vhigh","thr_high","thr_watch"].forEach(k=>r[k]=parseFloat(r[k]));r.period="live";
+      D.push(r);byDate[r.date]=r;LIVE.push(r);lastLive=r.date;PENDING={};clearInterval(runTimer);es.close();
+      sel=r.date;cur=new Date(+sel.slice(0,4),+sel.slice(5,7)-1,1);reveal=false;cal();show();go(1);
+      const s=Math.round((Date.now()-runT0)/1000);setTimeout(()=>{const e=document.querySelector(".lrow.on");if(e){e.classList.add("fresh")}},50);
+      $("when").textContent=r.issued+" · "+s+"초 만에 계산";}
+    else if(m.startsWith("status:"))runSt(m.slice(7)+" · "+Math.round((Date.now()-runT0)/1000)+"초")};
+  fetch("https://ntfy.sh/"+TOPIC,{method:"POST",body:"run "+PENDING.day}).catch(()=>{runSt("신호를 보내지 못했습니다 (인터넷 확인)");if(b){b.disabled=false;b.textContent="다시 시도"}});
+}
 </script>

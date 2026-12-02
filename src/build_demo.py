@@ -92,6 +92,15 @@ tpl = tpl.replace("__ACT__", json.dumps(act, ensure_ascii=False, separators=(","
 tpl = tpl.replace("__LOAD__", json.dumps(load, separators=(",", ":")))
 wf = OUT / "whatif.json"   # 조건 바꿔 보기 (src/whatif.py)
 tpl = tpl.replace("__WHATIF__", wf.read_text(encoding="utf-8") if wf.exists() else "{}")
+# 발표 현장 계산 대기: data/live 에 원본(17시 발표분)은 받았는데 그다음 날 예보가 아직 기록에 없으면 버튼을 띄운다
+pend = {}
+kf = sorted((ROOT / "data" / "live").glob("kma_*_1700.json"))
+if kf:
+    dd = kf[-1].stem[4:12]; dd = f"{dd[:4]}-{dd[4:6]}-{dd[6:]}"
+    tg = (pd.Timestamp(dd) + pd.Timedelta(days=1)).strftime("%Y-%m-%d")
+    if tg not in {r["date"] for r in rows}:
+        pend = {"day": dd, "target": tg}
+tpl = tpl.replace("__PENDING__", json.dumps(pend))
 html = tpl.replace("__DATA__", json.dumps(rows, ensure_ascii=False, separators=(",", ":")))
 head = '<!doctype html>\n<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n'
 (ROOT / "demo" / "index.html").write_text(head + html.replace("<style>", "</head><body>\n<style>", 1) + "\n</body></html>\n", encoding="utf-8")
