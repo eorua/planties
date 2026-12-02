@@ -406,7 +406,7 @@ function cal(){
 function rows(el,list,neg){const mx=Math.max(0.05,...list.map(x=>Math.abs(x[1])));
   el.innerHTML=list.map(([t,v],i)=>{const k=t.indexOf(" (");const h=k>0?t.slice(0,k):t,d=k>0?t.slice(k+2).replace(/\)$/,""):"";return '<span class="rkc"><i class="rk'+(neg?" neg":"")+'">'+(i+1)+'</i></span><span class="rt"><b>'+h+'</b>'+(d?'<small>'+d+'</small>':'')+'</span><span class="bw"><span class="b'+(neg?" neg":"")+'" style="width:'+(100*Math.abs(v)/mx).toFixed(0)+'%"></span></span><span class="num">'+(v>0?"+":"")+v.toFixed(2)+"</span>"}).join("")||'<span class="muted small">뚜렷한 원인 없음</span>'}
 function c2(live){$("res1").style.display=live?"none":"";document.querySelector("#rcard .rlab").hidden=live}
-function show(){show0();const a=$("reveal"),b=$("res");$("reveal1").hidden=a.hidden;$("rhint").hidden=a.hidden;$("res1").hidden=b.hidden;$("res1").innerHTML=b.innerHTML;
+function show(){show0();const a=$("reveal"),b=$("res");$("reveal1").hidden=a.hidden;$("rhint").hidden=a.hidden;$("res1").hidden=b.hidden;$("res1").innerHTML=b.innerHTML.replace(/ · /g,"<br>").replace(/<br>(\d+~\d+시)/g,'<br>출력제어 시간 <span style="white-space:nowrap">$1</span>');
   {const r=byDate[sel],v=$("verd"),c=$("rcard");let t="",k="";if(r&&!b.hidden&&r.period!=="live"&&!(r.label||"").includes("잠정")){const al=r.level==="높음"||r.level==="매우 높음";
    if(r.y&&al){t="적중 · 미리 알린 출력제어";k="ok"}else if(!r.y&&!al){t="적중 · 경보 없었고 실제로도 없음";k="ok"}else if(r.y){t="놓친 날 · 경보 없이 출력제어";k="miss"}else{t="헛경보 · 경보했지만 없음";k="miss"}}
    v.textContent=t;v.hidden=!t;v.className="rverd "+k;c.className="rcard"+(k?" "+k:"")}
