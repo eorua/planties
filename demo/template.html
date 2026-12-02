@@ -226,6 +226,8 @@ body[data-page="3"] .stairs{font-size:17px}
 .pages .quick button:hover{border-style:solid;color:var(--ink)}
 @media (max-width:760px){.pages .quick button{padding:6px 9px;font-size:12.5px}}
 .fbnow{background:none;border:0;padding:0;color:var(--sig);text-decoration:underline;font-size:13px;cursor:pointer;align-self:flex-start}
+.wifempty{color:var(--muted);line-height:1.7;display:flex;flex-direction:column;gap:12px;align-items:flex-start;padding:8px 2px}
+.grid .wif .tg .wifempty button::after{display:none} .wifempty button{background:var(--ink);color:#fff;border-radius:10px;padding:10px 16px}
 </style>
 
 <div class="wrap">
@@ -381,7 +383,9 @@ function chart(){
 }
 let cur=new Date(2025,10,1), sel="2025-11-02", reveal=false;
 const WIF=__WHATIF__;let wbits="";
-function whatif(){const w=WIF[sel],r=byDate[sel];$("wif").hidden=!w;if(!w)return;
+function whatif(){const w=WIF[sel],r=byDate[sel];$("wif").hidden=false;
+  if(!w){$("wiftg").innerHTML='<div class="wifempty">조건 바꿔 보기는 맞힌 날(2025년 11월 2일)에 준비해 두었습니다.<br><button class="primary" id="wifgo">맞힌 날에서 해 보기</button></div>';
+    $("wifgo").onclick=()=>{jump("2025-11-02");go(2)};["wifcap","wifp","wifbase"].forEach(i=>$(i).innerHTML="");return}
   if(wbits.length!==w.toggles.length)wbits="0".repeat(w.toggles.length);
   $("wiftg").innerHTML=w.toggles.map((t,i)=>'<button aria-pressed="'+(wbits[i]==="1")+'" data-i="'+i+'">'+t.label+'</button>').join("");
   $("wiftg").querySelectorAll("button").forEach(b=>b.onclick=()=>{const i=+b.dataset.i;wbits=wbits.slice(0,i)+(wbits[i]==="1"?"0":"1")+wbits.slice(i+1);whatif()});
@@ -422,7 +426,7 @@ function cal(){
   const isLive=!!(byDate[sel]&&byDate[sel].period==="live");const p26=cur.getFullYear()===2026&&!isLive;$("go25").className=(!p26&&!isLive)?"on":"";$("go26").className=p26?"on":"";$("golive").className=isLive?"on":"";$("k25").hidden=p26||isLive;$("k26").hidden=!(p26||isLive);$("actlg").hidden=!$("showact").checked;
 }
 function rows(el,list,neg){const mx=Math.max(0.05,...list.map(x=>Math.abs(x[1])));
-  el.innerHTML=list.map(([t,v],i)=>{const k=t.indexOf(" (");const h=k>0?t.slice(0,k):t,d=k>0?t.slice(k+2).replace(/\)$/,""):"";return '<span class="rkc"><i class="rk'+(neg?" neg":"")+'">'+(i+1)+'</i></span><span class="rt"><b>'+h+'</b>'+(d?'<small>'+d+'</small>':'')+'</span><span class="bw"><span class="b'+(neg?" neg":"")+'" style="width:'+(100*Math.abs(v)/mx).toFixed(0)+'%"></span></span><span class="num">'+(v>0?"+":"")+v.toFixed(2)+"</span>"}).join("")||'<span class="muted small">뚜렷한 원인 없음</span>'}
+  el.innerHTML=list.map(([t,v],i)=>{const k=t.indexOf(" (");const h=k>0?t.slice(0,k):t,d=k>0?t.slice(k+2).replace(/\)$/,""):"";return '<span class="rkc"><i class="rk'+(neg?" neg":"")+'">'+(i+1)+'</i></span><span class="rt"><b>'+h+'</b>'+(d?'<small>'+d+'</small>':'')+'</span><span class="bw"><span class="b'+(neg?" neg":"")+'" style="width:'+(100*Math.abs(v)/mx).toFixed(0)+'%"></span></span><span class="num">'+(v>0?"+":"")+v.toFixed(2)+"</span>"}).join("")||'<span class="muted" style="grid-column:1/-1;padding:12px 0;display:block;border-bottom:1px solid var(--line)">뚜렷하게 위험을 올린 원인이 없습니다</span>'}
 function c2(live){$("res1").style.display=live?"none":"";document.querySelector("#rcard .rlab").hidden=live}
 function show(){show0();const a=$("reveal"),b=$("res");$("reveal1").hidden=a.hidden;$("rhint").hidden=a.hidden;$("res1").hidden=b.hidden;$("res1").innerHTML=b.innerHTML.replace(/ · /g,"<br>").replace(/<br>(\d+~\d+시)/g,'<br>출력제어 시간 <span style="white-space:nowrap">$1</span>');
   {const r=byDate[sel],v=$("verd"),c=$("rcard");let t="",k="";if(r&&!b.hidden&&r.period!=="live"&&!(r.label||"").includes("잠정")){const al=r.level==="높음"||r.level==="매우 높음";
