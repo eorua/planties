@@ -228,6 +228,7 @@ body[data-page="3"] .stairs{font-size:17px}
 .fbnow{background:none;border:0;padding:0;color:var(--sig);text-decoration:underline;font-size:13px;cursor:pointer;align-self:flex-start}
 .wifempty{color:var(--muted);line-height:1.7;display:flex;flex-direction:column;gap:12px;align-items:flex-start;padding:8px 2px}
 .grid .wif .tg .wifempty button::after{display:none} .wifempty button{background:var(--ink);color:#fff;border-radius:10px;padding:10px 16px}
+.nocause{grid-column:1/-1;display:flex;flex-direction:column;gap:3px;padding:12px 14px;margin:6px 0;background:var(--bg);border-radius:10px;font-weight:700;color:#3c7a49} .nocause small{font-weight:400;color:var(--muted);font-size:14px}
 </style>
 
 <div class="wrap">
@@ -374,7 +375,10 @@ function chart(){
   s+=tx(TC,138,num,'text-anchor="middle" style="fill:'+LVT[r.level]+';font-size:58px;font-weight:700"')+tx(TC,166,sub,'text-anchor="middle" style="fill:'+LVT[r.level]+';font-size:18px;font-weight:700"');
   s+='<line x1="'+(TX+24)+'" x2="'+(TX+TW-24)+'" y1="184" y2="184" stroke="'+LVT[r.level]+'" opacity=".4"/>';
   const why=parse(r.up).slice(0,3).map(x=>x[0].split(" (")[0]);
-  (why.length?why:["뚜렷한 원인 없음"]).forEach((w,i)=>s+=tx(TC,212+i*26,w,'text-anchor="middle" style="fill:var(--ink);font-size:16px"'));
+  if(why.length)why.forEach((w,i)=>s+=tx(TC,212+i*26,w,'text-anchor="middle" style="fill:var(--ink);font-size:16px"'));
+  else{const dn=parse(r.down).slice(0,2).map(x=>x[0].split(" (")[0]);
+    s+=tx(TC,210,"위험을 낮춘 원인",'text-anchor="middle" style="fill:var(--muted);font-size:13px"');
+    (dn.length?dn:["특별한 위험 신호 없음"]).forEach((w,i)=>s+=tx(TC,236+i*26,w,'text-anchor="middle" style="fill:var(--ink);font-size:16px"'))}
   if(reveal&&r.period!=="live"){const pv=r.label&&r.label.includes("잠정")&&!r.y;
     s+=r.y?'<rect x="'+(TX+12)+'" y="'+sy+'" width="'+(TW-24)+'" height="38" fill="var(--vh)"/>'+tx(TC,sy+24,"실제 있음"+(r.board_hours?" · "+r.board_hours:""),'text-anchor="middle" class="lab" style="fill:#fff;font-size:13px"'):'<rect x="'+(TX+12)+'" y="'+sy+'" width="'+(TW-24)+'" height="38" fill="var(--panel)" stroke="var(--muted)"/>'+tx(TC,sy+24,pv?"실적 미확인":"실제 없음",'text-anchor="middle" class="lab" style="fill:var(--ink);font-size:13px"')}
   else s+='<rect x="'+(TX+12)+'" y="'+sy+'" width="'+(TW-24)+'" height="38" fill="none" stroke="'+LVT[r.level]+'" stroke-width="2" stroke-dasharray="5 3"/>'+tx(TC,sy+24,"위험 "+r.level,'text-anchor="middle" class="lab" style="fill:'+LVT[r.level]+';font-size:13px"');
@@ -426,7 +430,7 @@ function cal(){
   const isLive=!!(byDate[sel]&&byDate[sel].period==="live");const p26=cur.getFullYear()===2026&&!isLive;$("go25").className=(!p26&&!isLive)?"on":"";$("go26").className=p26?"on":"";$("golive").className=isLive?"on":"";$("k25").hidden=p26||isLive;$("k26").hidden=!(p26||isLive);$("actlg").hidden=!$("showact").checked;
 }
 function rows(el,list,neg){const mx=Math.max(0.05,...list.map(x=>Math.abs(x[1])));
-  el.innerHTML=list.map(([t,v],i)=>{const k=t.indexOf(" (");const h=k>0?t.slice(0,k):t,d=k>0?t.slice(k+2).replace(/\)$/,""):"";return '<span class="rkc"><i class="rk'+(neg?" neg":"")+'">'+(i+1)+'</i></span><span class="rt"><b>'+h+'</b>'+(d?'<small>'+d+'</small>':'')+'</span><span class="bw"><span class="b'+(neg?" neg":"")+'" style="width:'+(100*Math.abs(v)/mx).toFixed(0)+'%"></span></span><span class="num">'+(v>0?"+":"")+v.toFixed(2)+"</span>"}).join("")||'<span class="muted" style="grid-column:1/-1;padding:12px 0;display:block;border-bottom:1px solid var(--line)">뚜렷하게 위험을 올린 원인이 없습니다</span>'}
+  el.innerHTML=list.map(([t,v],i)=>{const k=t.indexOf(" (");const h=k>0?t.slice(0,k):t,d=k>0?t.slice(k+2).replace(/\)$/,""):"";return '<span class="rkc"><i class="rk'+(neg?" neg":"")+'">'+(i+1)+'</i></span><span class="rt"><b>'+h+'</b>'+(d?'<small>'+d+'</small>':'')+'</span><span class="bw"><span class="b'+(neg?" neg":"")+'" style="width:'+(100*Math.abs(v)/mx).toFixed(0)+'%"></span></span><span class="num">'+(v>0?"+":"")+v.toFixed(2)+"</span>"}).join("")||'<span class="nocause">위험을 올린 신호가 없습니다 <small>이날은 확률을 올린 입력이 없고, 모두 낮추거나 영향이 거의 없었습니다</small></span>'}
 function c2(live){$("res1").style.display=live?"none":"";document.querySelector("#rcard .rlab").hidden=live}
 function show(){show0();const a=$("reveal"),b=$("res");$("reveal1").hidden=a.hidden;$("rhint").hidden=a.hidden;$("res1").hidden=b.hidden;$("res1").innerHTML=b.innerHTML.replace(/ · /g,"<br>").replace(/<br>(\d+~\d+시)/g,'<br>출력제어 시간 <span style="white-space:nowrap">$1</span>');
   {const r=byDate[sel],v=$("verd"),c=$("rcard");let t="",k="";if(r&&!b.hidden&&r.period!=="live"&&!(r.label||"").includes("잠정")){const al=r.level==="높음"||r.level==="매우 높음";
