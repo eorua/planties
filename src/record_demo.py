@@ -22,7 +22,7 @@ def font(w, size): return ImageFont.truetype(str(FONT_DIR / f"Pretendard-{w}.otf
 W, H, FPS = 1920, 1080, 25
 PAGE_H, BAND = 960, 120                    # 위 56(장면 표시) + 화면 1808×904 + 자막 띠 120
 TOP, PW, PH = 56, 1808, 904
-STEPS = ["① 맞힌 날", "② 조건 바꿔 보기", "③ 놓친 날", "④ 실시간 예보"]
+STEPS = ["① 오늘 예보 계산", "② 맞힌 날", "③ 조건 바꿔 보기", "④ 놓친 날"]
 VW, VH, DSF = 1366, 683, 1920 / 1366        # 발표장 노트북 화면 비율(1366 너비)로 열어 1920×960 으로 캡처
 INK, PAPER, SIG = (21, 22, 26), (246, 244, 239), (228, 87, 46)
 GO = "([d,y,m])=>{sel=d;cur=new Date(y,m-1,1);reveal=false;cal();show()}"
@@ -131,7 +131,7 @@ def main():
     with sync_playwright() as p:
         b = p.chromium.launch()
         pg = b.new_page(viewport={"width": VW, "height": VH}, device_scale_factor=DSF)
-        pg.goto((ROOT / "demo" / "index.html").as_uri()); pg.wait_for_timeout(600)
+        pg.goto((ROOT / "demo" / "_video.html").as_uri()); pg.wait_for_timeout(600)
 
         def shot():
             pg.wait_for_timeout(250); pg.screenshot(path=str(ROOT / "demo" / "_f.png"))
@@ -174,55 +174,44 @@ def main():
 
         # ── 0. 표지
         film.hold(card([("출력제어 예보 AI", 96, "Black", 28), ("재생에너지가 멈출 날을, 전날 알려 드립니다", 44, "Medium", 60),
-                        ("시연 백업 영상 · 플랜티즈 (AI26-014)", 34, "Bold", 0)]), 3.0, fade_in=False)
+                        ("시연 백업 영상 · 플랜티즈 (AI26-014)", 34, "Bold", 0)]), 2.6, fade_in=False)
 
         def page(n): pg.evaluate(f"go({n})"); pg.wait_for_timeout(250)
         def tab(ch, text, n, secs=1.1): click(ch, text, f'.pages button[data-p="{n}"]', lambda: page(n), secs=secs)
 
-        # ── 1. 맞힌 날: 2025-11-02 (화면 ①)
-        C1 = "① 맞힌 날"
-        go("2025-11-02"); page(1)
-        scene(C1, "중개사업자가 전날 17시에 받는 화면 — 2025년 11월 2일(일): 출력제어 확률 70% 이상, ‘매우 높음’", [rect(".hero .heroL")])
-        scene(C1, "대비: 정비·점검은 이날 한낮에, ESS는 오전까지 비워 두기 — 위험도에 따라 정해 둔 안내", [rect(".prep")])
-        scene(C1, "지난 2주 실제 기록: 출력제어(빨간 점·블록) 5일 중 4일이 쉬는 날(회색 띠)이었습니다", [rect("#ch")])
-        tab(C1, "‘② 왜 그렇게 봤나’로 넘기면", 2)
-        scene(C1, "확률을 올린 원인: 쉬는 날(일요일), 최근 출력제어, 낮은 전력수요", [rect("#up")])
-        tab(C1, "다시 ‘① 내일 예보’에서", 1, secs=0.9)
-        click(C1, "‘실제 결과 보기’를 누르면", "#reveal1", lambda: pg.click("#reveal1"))
-        scene(C1, "실제로 10~17시 출력제어가 있었습니다. 전력거래소 전망 공지가 없던 날입니다", [rect("#ch", frac=0.80), rect("#res1")])
+        # ── 1. 오늘 예보를 그 자리에서 계산 (발표 당일과 같은 흐름. 결과는 2026-12-02 14:18 실제로 버튼을 눌러 계산된 값)
+        C0 = "① 오늘 예보 계산"
+        scene(C0, "11월 20일부터 매일 17시 20분, 노트북이 다음 날을 자동 예보해 기록합니다", [rect("#llog")])
+        click(C0, "아직 계산하지 않은 12월 2일 예보를, 어제 17시 기상청 예보로 지금 계산합니다", "#runbtn",
+              lambda: pg.evaluate("applyLive(PENDING.fallback, PENDING.fallback.issued+' · 6초 만에 계산')"), secs=3.2)
+        scene(C0, "6초 뒤 결과: 출력제어 확률 5% 미만, ‘낮음’ — 겨울이라 수요가 높아 전기가 남지 않습니다", [rect(".p1H"), rect("#llog")])
+        scene(C0, "그래프 띠: 한낮 수요가 50GW 아래면 10일 중 7일 출력제어. 지금은 수요가 높아 안전한 구간입니다", [rect("#ch")])
 
-        # ── 2. 조건 바꿔 보기 (화면 ②)
-        C2 = "② 조건 바꿔 보기"
-        tab(C2, "‘② 왜 그렇게 봤나 · 조건 바꿔 보기’", 2)
-        scene(C2, "같은 날, 같은 모델에 조건만 바꿔 다시 계산해 봅니다", [rect("#wif")], secs=3.5)
-        click(C2, "흐리고 비가 온다면?", '#wiftg button[data-i="1"]', lambda: pg.click('#wiftg button[data-i="1"]'), secs=1.4)
-        scene(C2, "비가 와도 약 50%, 여전히 ‘매우 높음’ — 쉬는 날이라 전기가 남기 쉽습니다", [rect("#wif")])
-        click(C2, "비는 끄고, 평일이었다면?", '#wiftg button[data-i="1"]', lambda: pg.click('#wiftg button[data-i="1"]'), secs=1.0)
-        click(C2, "비는 끄고, 평일이었다면?", '#wiftg button[data-i="0"]', lambda: pg.click('#wiftg button[data-i="0"]'), secs=1.2)
-        scene(C2, "평일이었다면 약 20%, ‘주의’로 떨어집니다 — 모델은 쉬는 날을 가장 크게 봅니다", [rect("#wif")])
+        # ── 2. 맞힌 날: 2025-11-02
+        C1 = "② 맞힌 날"
+        click(C1, "‘맞힌 날’ — 2025년 11월 2일(일)", '.quick button[data-q="1"]', lambda: pg.click('.quick button[data-q="1"]'), secs=1.2)
+        scene(C1, "전날 17시 예보: 출력제어 확률 70% 이상, ‘매우 높음’ — 원인은 쉬는 날, 최근 출력제어, 낮은 수요", [rect(".p1H"), rect("#ch", frac=0.80)])
+        scene(C1, "지난 2주 동안 수요가 50GW 띠 아래로 내려간 날마다 출력제어(빨간 블록)가 있었습니다", [rect("#ch")])
+        click(C1, "‘실제 결과 보기’", "#reveal1", lambda: pg.click("#reveal1"), secs=1.1)
+        scene(C1, "실제로 10~17시 출력제어 — 적중. 전력거래소 전망 공지가 없던 날입니다", [rect("#rcard")])
 
-        # ── 3. 놓친 날: 2025-09-20 (화면 ①)
-        C3 = "③ 놓친 날"
-        go("2025-09-20"); page(1)
-        scene(C3, "틀린 날도 그대로 보여 줍니다. 2025년 9월 20일(토)은 약 10%, ‘주의’로 봤는데", [rect(".hero .heroL")])
-        click(C3, "‘실제 결과 보기’", "#reveal1", lambda: pg.click("#reveal1"), secs=1.2)
-        scene(C3, "실제로는 10~17시 출력제어. 게시판 사유는 전력망 제약 — 공개되지 않는 송전망 사정은 모델이 알 수 없습니다", [rect("#ch", frac=0.80), rect("#res1")])
+        # ── 3. 조건 바꿔 보기
+        C2 = "③ 조건 바꿔 보기"
+        tab(C2, "‘② 원인 · 조건’", 2, secs=1.0)
+        click(C2, "같은 날, 같은 모델에 조건만 바꿔 다시 계산 — 흐리고 비가 온다면?", '#wiftg button[data-i="1"]', lambda: pg.click('#wiftg button[data-i="1"]'), secs=2.4)
+        scene(C2, "비가 와도 약 50%, 여전히 ‘매우 높음’", [rect("#wif")])
+        click(C2, "비는 끄고, 평일이었다면?", '#wiftg button[data-i="1"]', lambda: pg.click('#wiftg button[data-i="1"]'), secs=0.9)
+        click(C2, "비는 끄고, 평일이었다면?", '#wiftg button[data-i="0"]', lambda: pg.click('#wiftg button[data-i="0"]'), secs=1.0)
+        scene(C2, "평일이면 약 20%, ‘주의’ — 모델은 쉬는 날을 가장 크게 봅니다", [rect("#wif")])
 
-        # ── 4. 실시간 예보 (화면 ③에서 고르고 ①로)
-        C4 = "④ 실시간 예보"
-        tab(C4, "‘③ 날짜 고르기’에서", 3, secs=1.0)
-        click(C4, "‘내일 예보 (실시간)’", "#golive", lambda: (pg.click("#golive"), page(1)), secs=1.2)
-        scene(C4, "11월 19일부터 매일 17시 20분, 노트북이 기상청 17시 예보와 전력수요를 받아 다음 날을 자동 예보합니다 — 12월 1일(화)은 ‘낮음’", [rect(".hero .heroL")], secs=8)
+        # ── 4. 놓친 날: 2025-09-20
+        C3 = "④ 놓친 날"
+        click(C3, "‘놓친 날’ — 틀린 날도 그대로 보여 드립니다", '.quick button[data-q="3"]', lambda: pg.click('.quick button[data-q="3"]'), secs=1.6)
+        scene(C3, "2025년 9월 20일(토): 약 10%, ‘주의’로 봤는데", [rect(".p1H")])
+        click(C3, "‘실제 결과 보기’", "#reveal1", lambda: pg.click("#reveal1"), secs=1.0)
+        scene(C3, "실제로는 10~17시 출력제어. 사유는 전력망 제약 — 공개되지 않는 송전망 사정은 모델이 알 수 없습니다", [rect("#rcard")])
         b.close()
     (ROOT / "demo" / "_f.png").unlink(missing_ok=True)
-
-    # ── 4-1. 그 자리에서 다시 계산 (노트북에서 실제로 실행한 출력, 2026-11-30)
-    term = TERMINAL.strip("\n").splitlines()
-    im = Image.new("RGB", (W, PAGE_H), (24, 26, 32)); d = ImageDraw.Draw(im); f = font("Medium", 30)
-    d.text((80, 60), "PS> scripts\\stage_replay.bat", font=font("Bold", 30), fill=(140, 200, 140))
-    for i, ln in enumerate(term):
-        d.text((80, 130 + i * 52), ln, font=f, fill=(255, 210, 120) if "▶" in ln or "같음" in ln else (230, 232, 236))
-    film.hold(compose(im, "어제 17:20에 받은 원본 자료로, 인터넷 없이 2초 만에 다시 계산 — 기록과 같은 값이 나옵니다", "④ 실시간 예보"), 8.5)
 
     # ── 5. 끝
     film.hold(card([("2026년 1~10월 출력제어 82일 중", 44, "Medium", 16), ("69일을 전날 알렸습니다", 92, "Black", 40),
