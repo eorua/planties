@@ -20,7 +20,8 @@ d26 = pd.read_csv(OUT / "demo_days_2026.csv").drop(columns="label_source").assig
 parts = [d25, d26]
 # 실시간 예보 기록: live_record.csv = 저장소에 올린 기록(팀 노트북에서 매일 낸 예보를 옮겨 둔 것),
 # live_days.csv = 이 컴퓨터에서 src/forecast_tomorrow.py 가 쌓는 기록(깃에 안 올림). 같은 날짜는 이 컴퓨터 것을 쓴다
-live = [pd.read_csv(OUT / f, dtype=str) for f in ("live_record.csv", "live_days.csv") if (OUT / f).exists()]
+# backfill_nov.csv = 11/1~11/19 사후 재현 (src/backfill_nov.py, 실시간 수집 시작 전 기간). 실제 기록이 있으면 그쪽이 이긴다
+live = [pd.read_csv(OUT / f, dtype=str) for f in ("backfill_nov.csv", "live_record.csv", "live_days.csv") if (OUT / f).exists()]
 if live:
     parts.append(pd.concat(live).drop_duplicates("date", keep="last").assign(period="live"))
 d = pd.concat(parts).fillna("")
@@ -88,6 +89,13 @@ for r in ft[ft.date >= "2025-06-01"].itertuples():
 for k in sorted(K, key=len, reverse=True):   # 긴 이름부터 (K25_VH_N 이 K25_VH 보다 먼저)
     tpl = tpl.replace(f"__{k}__", K[k])
 assert "__K2" not in tpl, "채워지지 않은 성적 칸이 있다"
+# 10/31 뒤: 게시판 실적 글이 올라온 마지막 날까지는 글이 있으면 출력제어 있음, 없으면 없음 (2026년 시험2와 같은 기준)
+bp = set()
+for f in sorted((ROOT / "data" / "live").glob("kpx_board_*.json")):
+    bp |= {d for k, d in json.loads(f.read_text(encoding="utf-8")) if k == "실적"}
+if bp:
+    for k in pd.date_range(pd.Timestamp(max(act)) + pd.Timedelta(days=1), max(bp)).strftime("%Y-%m-%d"):
+        act[k] = [int(k in bp), "", hol.get(k, ""), 0]
 tpl = tpl.replace("__ACT__", json.dumps(act, ensure_ascii=False, separators=(",", ":")))
 tpl = tpl.replace("__LOAD__", json.dumps(load, separators=(",", ":")))
 wf = OUT / "whatif.json"   # 조건 바꿔 보기 (src/whatif.py)
