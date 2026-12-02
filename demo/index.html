@@ -217,6 +217,9 @@ body[data-page="3"] #k25 .stairs,body[data-page="3"] #k26 .stairs{flex:1;align-c
 body[data-page="3"] .stairs .tr{height:26px}
 body[data-page="3"] .stairs{font-size:17px}
 .stairnote{font-size:15px;color:var(--ink);background:var(--bg);border-radius:10px;padding:10px 14px;line-height:1.5}
+.chart .bandlab{font-size:14px;font-weight:700;paint-order:stroke;stroke:var(--bg);stroke-width:5px;stroke-linejoin:round}
+.blg{display:flex;gap:16px;flex-wrap:wrap;font-size:13.5px;color:var(--muted)} .blg span{display:inline-flex;align-items:center;gap:6px} .blg b{color:var(--ink)} .blg i{display:inline-block;width:14px;height:14px;border-radius:3px;background:var(--sig)}
+.chead{display:flex;justify-content:space-between;align-items:baseline;gap:12px;flex-wrap:wrap}
 </style>
 
 <div class="wrap">
@@ -240,7 +243,7 @@ body[data-page="3"] .stairs{font-size:17px}
   </div>
   <div class="p1L">
     <div class="chartbox">
-      <div class="chead"><h2>지난 2주 실적과 내일 예보</h2><span class="small muted">점선 왼쪽은 실제, 오른쪽은 예보</span></div>
+      <div class="chead"><h2>한낮 전력수요가 낮을수록 출력제어가 잦다</h2><div class="blg"><span><i style="opacity:.32"></i>50GW 아래 <b>10일 중 7일</b></span><span><i style="opacity:.14"></i>50~60GW <b>3일 중 1일</b></span><span><i style="opacity:0;border:1px solid var(--line)"></i>60GW 위 <b>14일 중 1일</b></span></div></div>
       <div class="chart" id="ch"></div>
       <div class="small muted" id="chcap"></div>
     </div>
@@ -334,14 +337,19 @@ function chart(){
   const mid=k=>{const v=LOAD[k];return v?(v[10]+v[11]+v[12]+v[13])/4:null};
   const vals=days.map(mid),ok=vals.filter(v=>v!==null);
   if(ok.length<5){$("ch").innerHTML='<span class="muted small">이 날짜 앞 2주의 전력수요 자료가 없습니다.</span>';$("chcap").textContent="";return}
-  const lo=Math.floor(Math.min(...ok)/5)*5,hi=Math.max(lo+10,Math.ceil(Math.max(...ok)/5)*5),avg=ok.reduce((a,b)=>a+b,0)/ok.length;
+  const lo=Math.min(45,Math.floor(Math.min(...ok)/5)*5),hi=Math.max(65,lo+10,Math.ceil(Math.max(...ok)/5)*5),avg=ok.reduce((a,b)=>a+b,0)/ok.length;
   const W=1000,H=530,L=104,TW=184,R=8,cw=(W-L-TW-R)/14,top=84,bot=384,sy=440,X=i=>L+cw*i+cw/2,Y=v=>top+(bot-top)*(hi-v)/(hi-lo),TX=L+14*cw,TC=TX+TW/2;
   const off=k=>{const d=new Date(k+"T00:00:00").getDay();return d===0||d===6||!!(ACT[k]&&ACT[k][2])||!!(byDate[k]&&byDate[k].holiday)};
   const md=k=>(+k.slice(5,7))+"/"+(+k.slice(8)),tx=(x,y,s,o)=>'<text x="'+x+'" y="'+y+'" '+(o||'')+'>'+s+'</text>';
   let s='<svg viewBox="0 0 '+W+' '+H+'" role="img" aria-label="지난 2주의 한낮 전력수요와 실제 출력제어, 그리고 내일 예보">';
   days.forEach((k,i)=>{if(off(k))s+='<rect x="'+(L+cw*i)+'" y="20" width="'+cw+'" height="'+(H-44)+'" fill="var(--muted)" opacity=".12"/>'});
   s+='<rect x="'+TX+'" y="20" width="'+TW+'" height="'+(H-44)+'" fill="'+LVB[r.level]+'" opacity=".6"/>';
-  s+=tx(L-8,48,"날짜",'text-anchor="end"')+tx(L-8,top+4,hi.toFixed(1),'text-anchor="end"')+tx(L-8,bot+4,lo.toFixed(1),'text-anchor="end"')+tx(L-8,(top+bot)/2+4,"수요 GW",'text-anchor="end" class="lab" style="fill:var(--ink)"')+tx(L-8,sy+25,"출력제어(시)",'text-anchor="end" class="lab" style="fill:var(--ink)"');
+  s+=tx(L-8,48,"날짜",'text-anchor="end"')+tx(L-8,top+4,hi+" GW",'text-anchor="end"')+tx(L-8,bot+4,lo,'text-anchor="end"')+tx(L-8,sy+25,"출력제어(시)",'text-anchor="end" class="lab" style="fill:var(--ink)"');
+  {const B=[[lo,50,.13,"50GW 아래 · 출력제어 10일 중 7일"],[50,60,.06,"50~60GW · 3일 중 1일"],[60,hi,0,"60GW 위 · 드묾 (14일 중 1일)"]];
+   B.forEach(([a,b,op,t])=>{if(b<=lo||a>=hi)return;const y1=Y(Math.min(b,hi)),y2=Y(Math.max(a,lo));
+    if(op)s+='<rect x="'+L+'" y="'+y1+'" width="'+(TX-L)+'" height="'+(y2-y1)+'" fill="var(--sig)" opacity="'+op+'"/>';
+});
+   [50,60].forEach(v=>{if(v>lo&&v<hi){s+='<line x1="'+L+'" x2="'+TX+'" y1="'+Y(v)+'" y2="'+Y(v)+'" stroke="var(--sig)" stroke-dasharray="3 4" opacity=".45"/>'+tx(L-8,Y(v)+4,v,'text-anchor="end"')}})}
   s+='<line class="ax" x1="'+L+'" x2="'+TX+'" y1="'+top+'" y2="'+top+'"/><line class="ax" x1="'+L+'" x2="'+TX+'" y1="'+bot+'" y2="'+bot+'"/>';
   const pts=vals.map((v,i)=>v===null?null:[X(i),Y(v)]).filter(Boolean);
   s+='<line x1="'+L+'" x2="'+(W-R)+'" y1="'+(sy-10)+'" y2="'+(sy-10)+'" stroke="var(--ink)"/>';
