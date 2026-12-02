@@ -272,6 +272,7 @@ def main():
     ap.add_argument("--notice", choices=["0", "1"], help="내일 전력거래소 전망 공지가 있는지 직접 지정 (없으면 게시판에서 읽음)")
     ap.add_argument("--replay", metavar="YYYY-MM-DD", help="그날(또는 last = 가장 최근) 17:20에 받아 data/live/ 에 저장한 원본(기상청·EPSIS·게시판)으로 다음 날 예보를 인터넷 없이 다시 계산 (시연용)")
     ap.add_argument("--save", action="store_true", help="--replay 결과를 outputs/live_days.csv 에 기록 (발표 현장에서 처음 계산할 때)")
+    ap.add_argument("--hold", action="store_true", help="예보를 outputs/live_hold.csv 에만 저장 (시연 화면에는 '지금 계산하기' 버튼으로 띄우고, 실패 시 이 값을 예비로 씀)")
     ap.add_argument("--fetch-only", action="store_true", help="원본 자료(기상청·EPSIS·게시판)만 받아 data/live/ 에 저장하고 예보는 계산하지 않음")
     args = ap.parse_args()
     if args.replay:
@@ -322,7 +323,7 @@ def main():
 
     res = predict(row, issued)
     res["known"] = known
-    path = OUT / "live_days.csv"
+    path = OUT / ("live_hold.csv" if args.hold else "live_days.csv")
     old = pd.read_csv(path, dtype=str).fillna("") if path.exists() else pd.DataFrame()
     if args.offline:
         print(json.dumps({**res, "features": {k: (None if pd.isna(v) else v) for k, v in row.items()}},

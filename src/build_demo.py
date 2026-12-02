@@ -100,6 +100,12 @@ if kf:
     tg = (pd.Timestamp(dd) + pd.Timedelta(days=1)).strftime("%Y-%m-%d")
     if tg not in {r["date"] for r in rows}:
         pend = {"day": dd, "target": tg}
+        hf = OUT / "live_hold.csv"   # 17:20에 미리 계산해 숨겨 둔 값 (현장 계산이 실패하면 이 값을 띄운다)
+        if hf.exists():
+            h = pd.read_csv(hf, dtype=str).fillna("")
+            h = h[h.date == tg]
+            if len(h):
+                pend["fallback"] = h.iloc[-1].to_dict()
 tpl = tpl.replace("__PENDING__", json.dumps(pend))
 html = tpl.replace("__DATA__", json.dumps(rows, ensure_ascii=False, separators=(",", ":")))
 head = '<!doctype html>\n<html lang="ko"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">\n'

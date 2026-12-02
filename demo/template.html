@@ -479,7 +479,19 @@ cal();show();go(1);
 /* 발표 현장 계산: 버튼 → ntfy 알림 → 집에 켜 둔 노트북(src/live_trigger.py)이 어제 받아 둔 원본으로 계산 → 결과를 같은 채널로 돌려줌 */
 let runT0=0,runTimer=null,es=null;
 function runSt(t){const e=$("runst");if(e)e.textContent=t}
+function applyLive(r,when){
+  if(!PENDING.target)return;
+  r={...r};["p","prob","thr_vhigh","thr_high","thr_watch"].forEach(k=>r[k]=parseFloat(r[k]));r.period="live";
+  D.push(r);byDate[r.date]=r;LIVE.push(r);lastLive=r.date;PENDING={};clearInterval(runTimer);clearTimeout(fbTimer);try{es&&es.close()}catch(e){}
+  sel=r.date;cur=new Date(+sel.slice(0,4),+sel.slice(5,7)-1,1);reveal=false;cal();show();go(1);
+  setTimeout(()=>{const e=document.querySelector(".lrow.on");if(e)e.classList.add("fresh")},50);
+  $("when").textContent=when;
+}
+let fbTimer=null;
+function useFallback(){const f=PENDING.fallback;if(f)applyLive(f,f.issued+" 계산분")}
+document.addEventListener("keydown",e=>{if((e.key==="f"||e.key==="F")&&PENDING.target&&PENDING.fallback)useFallback()});
 function runLive(){
+  clearTimeout(fbTimer);if(PENDING.fallback)fbTimer=setTimeout(useFallback,30000);
   if(!PENDING.target)return; const b=$("runbtn"); if(b){b.disabled=true;b.textContent="계산 중…"}
   runT0=Date.now(); clearInterval(runTimer);
   runTimer=setInterval(()=>runSt("노트북이 계산하고 있습니다 · "+Math.round((Date.now()-runT0)/1000)+"초"),1000);
@@ -487,11 +499,7 @@ function runLive(){
   es=new EventSource("https://ntfy.sh/"+TOPIC+"/sse");
   es.onmessage=ev=>{let m;try{m=JSON.parse(ev.data).message||""}catch(e){return}
     if(m.startsWith("result:")){let r;try{r=JSON.parse(m.slice(7))}catch(e){return}
-      ["p","prob","thr_vhigh","thr_high","thr_watch"].forEach(k=>r[k]=parseFloat(r[k]));r.period="live";
-      D.push(r);byDate[r.date]=r;LIVE.push(r);lastLive=r.date;PENDING={};clearInterval(runTimer);es.close();
-      sel=r.date;cur=new Date(+sel.slice(0,4),+sel.slice(5,7)-1,1);reveal=false;cal();show();go(1);
-      const s=Math.round((Date.now()-runT0)/1000);setTimeout(()=>{const e=document.querySelector(".lrow.on");if(e){e.classList.add("fresh")}},50);
-      $("when").textContent=r.issued+" · "+s+"초 만에 계산";}
+      const s=Math.round((Date.now()-runT0)/1000);applyLive(r,r.issued+" · "+s+"초 만에 계산");}
     else if(m.startsWith("status:"))runSt(m.slice(7)+" · "+Math.round((Date.now()-runT0)/1000)+"초")};
   fetch("https://ntfy.sh/"+TOPIC,{method:"POST",body:"run "+PENDING.day}).catch(()=>{runSt("신호를 보내지 못했습니다 (인터넷 확인)");if(b){b.disabled=false;b.textContent="다시 시도"}});
 }
